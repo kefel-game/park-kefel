@@ -113,8 +113,8 @@
   <div id="auth-overlay">
     <div class="auth-card">
       <h1>🎡 מולטי-לנד: פארק הכפל</h1>
-      <p>התחבר או הירשם כדי לשמור מטבעות, פרסים והתקדמות בענן</p>
-      <input id="email-input" type="email" placeholder="אימייל (לדוגמה: name@gmail.com)" />
+      <p>בחר שם משתמש וסיסמה כדי לשמור מטבעות, פרסים והתקדמות!</p>
+      <input id="username-input" type="text" placeholder="שם משתמש באנגלית או מספרים (לדוגמה: dani12)" />
       <input id="pass-input" type="password" placeholder="סיסמה (לפחות 6 תווים)" />
       <div class="auth-btns">
         <button class="btn btn-blue" id="login-btn">התחבר</button>
@@ -147,6 +147,14 @@
     const fbApp = initializeApp(firebaseConfig);
     const auth = getAuth(fbApp);
     const db = getFirestore(fbApp);
+
+    // המרת שם משתמש למייל פיקטיבי כדי ש-Firebase יקבל אותו
+    function usernameToFakeEmail(rawUsername) {
+      const clean = rawUsername.trim().toLowerCase().replace(/\s+/g, "");
+      if (!clean) return "";
+      if (clean.includes("@")) return clean; // תמיכה לאחור למי שכבר נרשם עם מייל
+      return `${clean}@kefelgame.local`;
+    }
 
     // =========================================================================
     // קבועים וצבעים זהים למקור ה-Pygame
@@ -289,15 +297,27 @@
 
     document.getElementById("login-btn").onclick = async () => {
       authMsg.textContent = "";
+      const fakeEmail = usernameToFakeEmail(document.getElementById("username-input").value);
+      const pass = document.getElementById("pass-input").value;
+      if (!fakeEmail) { authMsg.textContent = "נא להקליד שם משתמש"; return; }
       try {
-        await signInWithEmailAndPassword(auth, document.getElementById("email-input").value.trim(), document.getElementById("pass-input").value);
-      } catch { authMsg.textContent = "שגיאה בהתחברות: בדוק אימייל וסיסמה"; }
+        await signInWithEmailAndPassword(auth, fakeEmail, pass);
+      } catch { authMsg.textContent = "שגיאה בהתחברות: בדוק שם משתמש וסיסמה"; }
     };
     document.getElementById("register-btn").onclick = async () => {
       authMsg.textContent = "";
+      const rawName = document.getElementById("username-input").value.trim();
+      const fakeEmail = usernameToFakeEmail(rawName);
+      const pass = document.getElementById("pass-input").value;
+      if (!fakeEmail) { authMsg.textContent = "נא להקליד שם משתמש באנגלית או מספרים"; return; }
+      if (pass.length < 6) { authMsg.textContent = "הסיסמה צריכה להכיל לפחות 6 תווים"; return; }
       try {
-        await createUserWithEmailAndPassword(auth, document.getElementById("email-input").value.trim(), document.getElementById("pass-input").value);
-      } catch { authMsg.textContent = "שגיאה בהרשמה (אימייל תקין + סיסמה 6 תווים ומעלה)"; }
+        await createUserWithEmailAndPassword(auth, fakeEmail, pass);
+      } catch (e) {
+        if (e.code === "auth/email-already-in-use") authMsg.textContent = "שם המשתמש הזה כבר תפוס, בחר שם אחר";
+        else if (e.code === "auth/invalid-email") authMsg.textContent = "נא להשתמש באותיות באנגלית ומספרים בלבד (ללא רווחים)";
+        else authMsg.textContent = "שגיאה בהרשמה, נסה שם משתמש באנגלית וסיסמה בת 6 תווים ומעלה";
+      }
     };
     document.getElementById("guest-btn").onclick = () => {
       isGuest = true; currentUser = null; TRACKER.reset();
@@ -346,13 +366,14 @@
       ctx.stroke();
       ctx.restore();
     }
-    function drawText(text, font, color, cx, cy) {
+    // נוספה תמיכה בכיווניות dir (ברירת מחדל rtl לעברית, ltr לתרגילי חשבון)
+    function drawText(text, font, color, cx, cy, dir = "rtl") {
       ctx.save();
       ctx.font = font;
       ctx.fillStyle = color;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.direction = "rtl";
+      ctx.direction = dir;
       ctx.fillText(String(text), cx, cy);
       ctx.restore();
     }
@@ -782,7 +803,7 @@
 
         drawGlassCard({ x: WIDTH / 2 - 260, y: 16, w: 520, h: 94 }, 242, GOLD);
         drawText("רכבת ההרים: בחר את המסילה הנכונה", FONT_SM, "#505a64", WIDTH / 2, 38);
-        drawText(`${this.a} × ${this.b} = ?`, FONT_XL, DARK_TEXT, WIDTH / 2, 76);
+        drawText(`${this.a} × ${this.b} = ?`, FONT_XL, DARK_TEXT, WIDTH / 2, 76, "ltr");
         this.back.draw(); drawHUD(this.lives, this.maxLives, TRACKER.current_streak, this.timeLeft, this.maxTime);
         if (this.fb) {
           const col = (this.phase === "BLOCKED" || this.fb.includes("נגמר")) ? CORAL_DARK : MINT_DARK;
@@ -875,7 +896,8 @@
         if (this.phase === "CHOOSE") {
           const tr = { x: 460, y: 300, w: 620, h: 185 };
           drawGlassCard(tr, 215, GOLD);
-          drawText(`${this.total} ÷ ${this.cones} = ?`, FONT_LG, DARK_TEXT, tr.x + tr.w / 2, tr.y + 30);
+          // כיוון משמאל לימין כדי ש-25 ÷ 5 = ? לא יתהפך ל-5 ÷ 25
+          drawText(`${this.total} ÷ ${this.cones} = ?`, FONT_LG, DARK_TEXT, tr.x + tr.w / 2, tr.y + 30, "ltr");
           const sp = Math.min(125, 520 / this.cones), sgx = tr.x + tr.w / 2 - ((this.cones - 1) * sp) / 2;
           for (let k = 0; k < this.cones; k++) {
             const gx = sgx + k * sp, gy = tr.y + 114;
@@ -975,7 +997,7 @@
           drawCircle(b.x, b.y, 64, b.color);
           drawCircle(b.x - 20, b.y - 22, 12, WHITE);
           drawGlassCard({ x: b.x - 42, y: b.y - 22, w: 84, h: 42 }, 238, DARK_TEXT);
-          drawText(b.lbl, FONT_MD, DARK_TEXT, b.x, b.y - 1);
+          drawText(b.lbl, FONT_MD, DARK_TEXT, b.x, b.y - 1, "ltr");
         });
         if (this.fbT > 0 || this.gameOver) {
           if (!this.gameOver) this.fbT--;
@@ -1060,11 +1082,11 @@
         drawGlassCard({ x: 300, y: 160, w: 600, h: 240 }, 240, GOLD);
         if (this.mode === "DECIDE") {
           drawText("הגלגל הענק: נכון או לא נכון?", FONT_LG, BLUE_BTN_DARK, WIDTH / 2, 210);
-          drawText(`${this.a} × ${this.b} = ${this.shown}`, FONT_XL, DARK_TEXT, WIDTH / 2, 300);
+          drawText(`${this.a} × ${this.b} = ${this.shown}`, FONT_XL, DARK_TEXT, WIDTH / 2, 300, "ltr");
           this.tBtn.draw(); this.fBtn.draw();
         } else {
           drawText("תקן את התרגיל! מה התוצאה הנכונה?", FONT_LG, CORAL_DARK, WIDTH / 2, 210);
-          drawText(`${this.a} × ${this.b} = ?`, FONT_XL, DARK_TEXT, WIDTH / 2, 300);
+          drawText(`${this.a} × ${this.b} = ?`, FONT_XL, DARK_TEXT, WIDTH / 2, 300, "ltr");
           this.fixBtns.forEach(f => f.btn.draw());
         }
         if (this.fbT > 0 || this.gameOver) {
@@ -1151,7 +1173,7 @@
         });
         drawGlassCard({ x: WIDTH / 2 - 290, y: 16, w: 580, h: 94 }, 242, CYAN);
         drawText("התנגש ב־2 מכוניות שהמכפלה שלהן שווה ל:", FONT_SM, "#46505f", WIDTH / 2, 38);
-        drawText(this.sel.length === 1 ? `${this.sel[0].val} × ? = ${this.target}` : `? × ? = ${this.target}`, FONT_XL, DARK_TEXT, WIDTH / 2, 76);
+        drawText(this.sel.length === 1 ? `${this.sel[0].val} × ? = ${this.target}` : `? × ? = ${this.target}`, FONT_XL, DARK_TEXT, WIDTH / 2, 76, "ltr");
         this.back.draw(); drawHUD(this.lives, this.maxLives, TRACKER.current_streak, this.timeLeft, this.maxTime);
         if (this.fbT > 0 || this.gameOver) {
           if (!this.gameOver) this.fbT--;
@@ -1234,7 +1256,7 @@
         }
         drawGlassCard({ x: WIDTH / 2 - 260, y: 16, w: 520, h: 94 }, 242, ORANGE);
         drawText("קליעת טבעות: מצא את המספר החסר", FONT_SM, "#46505f", WIDTH / 2, 38);
-        drawText(`${this.a} × ? = ${this.a * this.b}`, FONT_XL, DARK_TEXT, WIDTH / 2, 76);
+        drawText(`${this.a} × ? = ${this.a * this.b}`, FONT_XL, DARK_TEXT, WIDTH / 2, 76, "ltr");
         this.back.draw(); drawHUD(this.lives, this.maxLives, TRACKER.current_streak, this.timeLeft, this.maxTime);
         if (this.fbT > 0 || this.gameOver) {
           if (!this.gameOver) this.fbT--;
