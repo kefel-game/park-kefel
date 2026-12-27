@@ -306,9 +306,7 @@
       logoutBtn.classList.remove("hidden");
     }
 
-    if (isGuest) {
-      enterGame("אורח");
-    }
+    if (isGuest) enterGame("אורח");
 
     document.getElementById("login-btn").onclick = async () => {
       authMsg.textContent = "";
@@ -360,9 +358,7 @@
     };
 
     logoutBtn.onclick = async () => {
-      try {
-        if (!isGuest && auth.currentUser) await signOut(auth);
-      } catch (e) { console.error(e); }
+      try { if (!isGuest && auth.currentUser) await signOut(auth); } catch (e) { console.error(e); }
       isGuest = false;
       currentUser = null;
       sessionStorage.removeItem("playerMode");
@@ -650,28 +646,93 @@
       });
     }
 
-    function drawCartoonPerson(cx, cy, preset, happy) {
+    function drawCartoonPerson(cx, cy, preset, happy, t = 0) {
       const { skin, hair, shirt, style } = preset;
-      if (style === "long") drawEllipse(cx, cy - 22, 64, 87, hair);
-      else if (style === "bob") drawEllipse(cx, cy - 45, 60, 62, hair);
-      else if (style === "curly") [[-45,-90],[-25,-108],[0,-112],[25,-108],[45,-90],[-48,-65],[48,-65]].forEach(([ox, oy]) => drawCircle(cx + ox, cy + oy, 26, hair));
-      drawEllipse(cx, cy + 88, 72, 80, shirt);
-      drawEllipse(cx, cy + 19, 28, 15, WHITE);
-      fillRoundRect(cx - 18, cy - 22, 36, 40, 8, skin);
-      drawCircle(cx - 50, cy - 52, 14, skin);
-      drawCircle(cx + 50, cy - 52, 14, skin);
-      drawEllipse(cx, cy - 51, 50, 54, skin);
-      if (style === "short") drawEllipse(cx, cy - 92, 50, 22, hair);
-      else if (style === "long" || style === "bob") drawEllipse(cx, cy - 90, 52, 24, hair);
-      [cx - 18, cx + 18].forEach(ex => {
-        if (happy) { ctx.beginPath(); ctx.arc(ex, cy - 58, 9, Math.PI + 0.2, -0.2); ctx.lineWidth = 3; ctx.strokeStyle = DARK_TEXT; ctx.stroke(); }
-        else { drawCircle(ex, cy - 58, 10, WHITE); drawCircle(ex, cy - 58, 5, DARK_TEXT); drawCircle(ex - 2, cy - 60, 2, WHITE); }
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      drawEllipse(0, 125, 85, 22, "rgba(0,0,0,0.18)");
+
+      if (style === "long") {
+        drawEllipse(0, -18, 68, 92, hair);
+        drawEllipse(-24, -10, 18, 62, "rgba(255,255,255,0.08)");
+      } else if (style === "bob") {
+        drawEllipse(0, -40, 66, 68, hair);
+      } else if (style === "curly") {
+        [[-48,-88],[-26,-110],[0,-116],[26,-110],[48,-88],[-54,-62],[54,-62],[-46,-35],[46,-35]].forEach(([ox, oy]) => {
+          drawCircle(ox, oy, 26, hair);
+          drawCircle(ox - 5, oy - 6, 8, "rgba(255,255,255,0.07)");
+        });
+      }
+
+      const shirtGrad = ctx.createLinearGradient(-70, 20, 70, 160);
+      shirtGrad.addColorStop(0, shirt);
+      shirtGrad.addColorStop(1, "rgba(0,0,0,0.22)");
+      drawEllipse(0, 96, 78, 86, shirtGrad, "rgba(255,255,255,0.35)", 2);
+      drawEllipse(0, 20, 32, 16, WHITE, "rgba(0,0,0,0.08)", 2);
+      drawCircle(0, 48, 3.5, "rgba(255,255,255,0.7)");
+      drawCircle(0, 70, 3.5, "rgba(255,255,255,0.7)");
+
+      fillRoundRect(-18, -22, 36, 46, 10, skin);
+      drawEllipse(0, -10, 18, 10, "rgba(180,100,60,0.16)");
+
+      drawCircle(-52, -52, 14, skin);
+      drawCircle(52, -52, 14, skin);
+      drawCircle(-52, -52, 7, "rgba(180,90,70,0.18)");
+      drawCircle(52, -52, 7, "rgba(180,90,70,0.18)");
+
+      const skinGrad = ctx.createRadialGradient(-14, -68, 10, 0, -48, 62);
+      skinGrad.addColorStop(0, "#fff2e2");
+      skinGrad.addColorStop(0.55, skin);
+      skinGrad.addColorStop(1, "rgba(185,115,70,0.35)");
+      drawEllipse(0, -50, 52, 56, skinGrad, "rgba(140,85,50,0.18)", 1.5);
+
+      if (style === "short") {
+        drawEllipse(0, -94, 52, 26, hair);
+        drawEllipse(-12, -102, 26, 7, "rgba(255,255,255,0.18)");
+      } else if (style === "long" || style === "bob") {
+        drawPolygon([[-54, -56], [-48, -96], [0, -110], [48, -96], [54, -56], [28, -82], [-8, -76], [-32, -84]], hair);
+        drawEllipse(-10, -96, 28, 7, "rgba(255,255,255,0.18)");
+      }
+
+      const browY = happy ? -78 : -74;
+      drawLine(-28, browY, -10, browY - (happy ? 3 : 0), hair, 3.5);
+      drawLine(10, browY - (happy ? 3 : 0), 28, browY, hair, 3.5);
+
+      [-19, 19].forEach(ex => {
+        if (happy) {
+          ctx.beginPath();
+          ctx.arc(ex, -56, 10, Math.PI + 0.15, -0.15);
+          ctx.lineWidth = 4; ctx.strokeStyle = DARK_TEXT; ctx.lineCap = "round"; ctx.stroke();
+        } else {
+          drawEllipse(ex, -58, 11, 12, WHITE, "rgba(0,0,0,0.15)", 1.5);
+          drawCircle(ex, -57, 6.2, "#2f3640");
+          drawCircle(ex, -57, 3.2, "#0a0e14");
+          drawCircle(ex - 2.8, -60, 2.6, WHITE);
+          drawCircle(ex + 2.2, -55, 1.2, "rgba(255,255,255,0.85)");
+        }
       });
-      drawEllipse(cx - 29, cy - 36, 9, 5, "#ffa5af");
-      drawEllipse(cx + 29, cy - 36, 9, 5, "#ffa5af");
+
       ctx.beginPath();
-      ctx.arc(cx, cy - 28, happy ? 16 : 12, 0.2, Math.PI - 0.2);
-      ctx.lineWidth = happy ? 4 : 3; ctx.strokeStyle = "#b43c3c"; ctx.stroke();
+      ctx.arc(0, -43, 4.5, 0.2, Math.PI - 0.2);
+      ctx.lineWidth = 2; ctx.strokeStyle = "rgba(160,95,60,0.5)"; ctx.stroke();
+
+      drawEllipse(-30, -37, 11, 6, "rgba(255, 120, 140, 0.42)");
+      drawEllipse(30, -37, 11, 6, "rgba(255, 120, 140, 0.42)");
+
+      ctx.beginPath();
+      if (happy) {
+        ctx.arc(0, -30, 18, 0.1, Math.PI - 0.1);
+        ctx.closePath();
+        ctx.fillStyle = "#e84393";
+        ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = "#9b224f"; ctx.stroke();
+      } else {
+        ctx.arc(0, -30, 13, 0.2, Math.PI - 0.2);
+        ctx.lineWidth = 3.5; ctx.strokeStyle = "#b43c3c"; ctx.lineCap = "round"; ctx.stroke();
+      }
+
+      ctx.restore();
     }
 
     // =========================================================================
@@ -783,7 +844,7 @@
       }
     }
 
-    // 1. רכבת ההרים
+    // 1. רכבת ההרים — גרסה משודרגת עם קרון תלת-ממדי, נוסעים, דגל, פסי עץ/מתכת ועמודי תמיכה
     class CoasterGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time;
@@ -796,8 +857,8 @@
         while (wrongs.size < 2) { const w = this.ans + randChoice([-6,-4,-3,-2,-1,1,2,3,4,6]); if (w > 0 && w !== this.ans) wrongs.add(w); }
         this.options = shuffle([this.ans, ...wrongs]);
         this.lane = null; this.prog = 0; this.phase = "WAITING"; this.wait = 0; this.fb = ""; this.timeLeft = this.maxTime;
-        this.ends = [[275, 355], [600, 330], [925, 355]];
-        this.rects = this.ends.map(([ex, ey]) => ({ x: ex - 72, y: ey - 108, w: 144, h: 86 }));
+        this.ends = [[265, 355], [600, 325], [935, 355]];
+        this.rects = this.ends.map(([ex, ey]) => ({ x: ex - 76, y: ey - 112, w: 152, h: 90 }));
       }
       choose(i) { if (this.phase === "WAITING" && !this.gameOver) { this.lane = i; this.prog = 0; this.phase = "MOVING"; } }
       click(mx, my) {
@@ -818,15 +879,15 @@
           }
         }
         if (this.phase === "MOVING") {
-          this.prog += 0.024;
+          this.prog += 0.025;
           if (this.prog >= 1) {
             const [ex, ey] = this.ends[this.lane];
             if (this.options[this.lane] === this.ans) {
-              TRACKER.record(this.a, this.b, true); spawnFX(ex, ey, 50, [GOLD, MINT, WHITE]);
+              TRACKER.record(this.a, this.b, true); spawnFX(ex, ey, 60, [GOLD, MINT, WHITE, CYAN]);
               this.fb = `כל הכבוד! ${this.a} × ${this.b} = ${this.ans} (+3 ₪)`; this.newQ();
             } else {
               TRACKER.record(this.a, this.b, false); this.lives--; this.phase = "BLOCKED"; this.wait = 70;
-              spawnFX(ex, ey, 35, [CORAL, GOLD]);
+              spawnFX(ex, ey, 40, [CORAL, GOLD]);
               this.fb = this.lives <= 0 ? `נגמרו הלבבות! התשובה הנכונה היא ${this.ans}` : "דרך חסומה! ירד לב אחד. נסה מסילה אחרת";
               if (this.lives <= 0) this.gameOver = true;
             }
@@ -835,27 +896,119 @@
           this.phase = "WAITING"; this.lane = null; this.prog = 0; this.fb = "";
         }
       }
-      draw(t, mx, my) {
-        ctx.fillStyle = "#54a0ff"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-        ctx.fillStyle = "#2ecc71"; ctx.fillRect(0, 320, WIDTH, HEIGHT - 320);
-        this.ends.forEach(([ex, ey]) => {
-          drawLine(600, 680, 600, 505, "#4b4b4b", 34);
-          drawLine(600, 505, ex, ey, "#4b4b4b", 26);
-          drawLine(600, 505, ex, ey, GOLD, 4);
+      drawTrackSegment(x1, y1, x2, y2, w1, w2) {
+        const steps = 14;
+        // עמודי תמיכה מעץ מתחת למסילה
+        for (let i = 1; i < steps; i += 3) {
+          const r = i / steps;
+          const sx = x1 + (x2 - x1) * r, sy = y1 + (y2 - y1) * r;
+          drawLine(sx, sy, sx, HEIGHT, "#6c4b30", 8);
+          drawLine(sx - 18, sy + 20, sx + 18, sy + 20, "#5a3d26", 5);
+        }
+        // אדני רכבת מעץ לרוחב
+        for (let i = 0; i <= steps; i++) {
+          const r = i / steps;
+          const sx = x1 + (x2 - x1) * r, sy = y1 + (y2 - y1) * r;
+          const hw = (w1 + (w2 - w1) * r) * 0.62;
+          drawLine(sx - hw, sy, sx + hw, sy, "#7f5539", Math.max(4, 10 - r * 4));
+        }
+        // שני פסי מתכת מקבילים מבריקים
+        const lx1 = x1 - w1 * 0.42, lx2 = x2 - w2 * 0.42;
+        const rx1 = x1 + w1 * 0.42, rx2 = x2 + w2 * 0.42;
+        drawLine(lx1, y1, lx2, y2, "#353b48", 9);
+        drawLine(lx1, y1, lx2, y2, "#dcdde1", 3.5);
+        drawLine(rx1, y1, rx2, y2, "#353b48", 9);
+        drawLine(rx1, y1, rx2, y2, "#dcdde1", 3.5);
+      }
+      drawCart(cx, cy, sc, t) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+
+        // צל על המסילה
+        drawEllipse(0, 38, 62, 14, "rgba(0,0,0,0.28)");
+
+        // דגל מתנפנף מאחור
+        const wave = Math.sin(t * 14) * 6;
+        drawLine(-42, -18, -42, -72, "#dfe6e9", 4);
+        drawPolygon([[-42, -72], [-42, -52], [-4, -62 + wave]], GOLD, ORANGE_DARK, 1.5);
+
+        // שני נוסעים שמחים בקרון
+        [[-22, -22, "#ff76a5"], [22, -22, "#1dd1a1"]].forEach(([px, py, shirt]) => {
+          drawEllipse(px, py + 12, 14, 12, shirt);
+          drawCircle(px, py - 8, 12, "#ffe0bd", "rgba(0,0,0,0.1)", 1.5);
+          drawCircle(px - 4, py - 10, 2, DARK_TEXT);
+          drawCircle(px + 4, py - 10, 2, DARK_TEXT);
         });
+
+        // גלגלי פלדה
+        [-36, 36].forEach(wx => {
+          drawCircle(wx, 30, 14, "#2f3640", "#192a56", 2);
+          drawCircle(wx, 30, 7, "#dcdde1");
+        });
+
+        // גוף הקרון האווירודינמי עם גרדיאנט
+        const bodyGrad = ctx.createLinearGradient(-60, -30, 60, 30);
+        bodyGrad.addColorStop(0, "#ff7979");
+        bodyGrad.addColorStop(0.5, "#eb4d4b");
+        bodyGrad.addColorStop(1, "#b33939");
+        fillRoundRect(-62, -12, 124, 44, 18, bodyGrad, WHITE, 3);
+        // פס זהב קדמי
+        fillRoundRect(-56, 6, 112, 8, 4, GOLD);
+        // פנס קדמי
+        drawCircle(0, 10, 7, "#fff200", WHITE, 1.5);
+        // פס בטיחות
+        drawLine(-48, -10, 48, -10, "#dcdde1", 6);
+
+        ctx.restore();
+      }
+      draw(t, mx, my) {
+        // שמיים בגרדיאנט
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, 380);
+        skyGrad.addColorStop(0, "#2980b9");
+        skyGrad.addColorStop(1, "#74b9ff");
+        ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, WIDTH, 380);
+
+        // עננים שזזים לאט
+        [[180, 130, 1.1], [540, 105, 0.9], [920, 145, 1.2]].forEach(([cx, cy, sc], idx) => {
+          const ox = ((cx + t * (12 + idx * 4)) % (WIDTH + 200)) - 100;
+          drawCircle(ox, cy, 32 * sc, "rgba(255,255,255,0.85)");
+          drawCircle(ox - 26 * sc, cy + 8 * sc, 24 * sc, "rgba(255,255,255,0.8)");
+          drawCircle(ox + 28 * sc, cy + 8 * sc, 22 * sc, "rgba(255,255,255,0.8)");
+        });
+
+        // גבעות ירוקות מדורגות
+        drawEllipse(220, 390, 380, 140, "#55efc4");
+        drawEllipse(980, 390, 380, 140, "#00b894");
+        const groundGrad = ctx.createLinearGradient(0, 320, 0, HEIGHT);
+        groundGrad.addColorStop(0, "#2ecc71");
+        groundGrad.addColorStop(1, "#27ae60");
+        ctx.fillStyle = groundGrad; ctx.fillRect(0, 320, WIDTH, HEIGHT - 320);
+
+        // מסילות אמיתיות
+        this.drawTrackSegment(600, 720, 600, 505, 68, 46);
+        this.ends.forEach(([ex, ey]) => this.drawTrackSegment(600, 505, ex, ey, 46, 26));
+
+        // שלטי תשובות מעוצבים מעל כל מסילה
         this.rects.forEach((r, i) => {
           const hov = pointInRect(mx, my, r) && this.phase === "WAITING" && !this.gameOver;
-          drawGlassCard(r, 242, (this.lane === i && this.phase === "BLOCKED") ? CORAL : (hov ? GOLD : BLUE_BTN));
-          drawText(["שמאלה", "ישר", "ימינה"][i], FONT_SM, "#5a6473", r.x + r.w / 2, r.y + 18);
-          drawText(this.options[i], FONT_XL, DARK_TEXT, r.x + r.w / 2, r.y + r.h / 2 + 12);
+          const blocked = this.lane === i && this.phase === "BLOCKED";
+          drawLine(r.x + r.w / 2, r.y + r.h, r.x + r.w / 2, this.ends[i][1], "#5a3d26", 8);
+          drawGlassCard(r, 245, blocked ? CORAL : (hov ? GOLD : BLUE_BTN));
+          drawText(["שמאלה", "ישר", "ימינה"][i], FONT_SM, "#5a6473", r.x + r.w / 2, r.y + 20);
+          drawText(this.options[i], FONT_XL, blocked ? CORAL_DARK : DARK_TEXT, r.x + r.w / 2, r.y + r.h / 2 + 12);
+          if (blocked) {
+            fillRoundRect(r.x + 10, r.y + r.h - 22, r.w - 20, 16, 6, CORAL);
+            drawText("חסום!", FONT_XS, WHITE, r.x + r.w / 2, r.y + r.h - 14);
+          }
         });
-        let cx = 600, cy = 665 + Math.sin(t * 8) * 3, sc = 1;
+
+        let cx = 600, cy = 655 + Math.sin(t * 7) * 3, sc = 1;
         if (this.lane !== null && this.prog > 0) {
-          if (this.prog <= 0.42) { const r = this.prog / 0.42; cy = 665 + (505 - 665) * r; sc = 1 - 0.22 * r; }
-          else { const r = (this.prog - 0.42) / 0.58; const [ex, ey] = this.ends[this.lane]; cx = 600 + (ex - 600) * r; cy = 505 + (ey - 505) * r; sc = 0.78 - 0.36 * r; }
+          if (this.prog <= 0.42) { const r = this.prog / 0.42; cy = 655 + (505 - 655) * r; sc = 1 - 0.2 * r; }
+          else { const r = (this.prog - 0.42) / 0.58; const [ex, ey] = this.ends[this.lane]; cx = 600 + (ex - 600) * r; cy = 505 + (ey - 505) * r; sc = 0.8 - 0.36 * r; }
         }
-        fillRoundRect(cx - 58 * sc, cy - 35 * sc, 116 * sc, 65 * sc, 16, CORAL, WHITE, 3);
-        drawCircle(cx - 32 * sc, cy + 32 * sc, 12 * sc, DARK_TEXT); drawCircle(cx + 32 * sc, cy + 32 * sc, 12 * sc, DARK_TEXT);
+        this.drawCart(cx, cy, sc, t);
 
         drawGlassCard({ x: WIDTH / 2 - 260, y: 16, w: 520, h: 94 }, 242, GOLD);
         drawText("רכבת ההרים: בחר את המסילה הנכונה", FONT_SM, "#505a64", WIDTH / 2, 38);
@@ -869,7 +1022,7 @@
       }
     }
 
-    // 2. דוכן הגלידה
+    // 2. דוכן הגלידה — גרסה משודרגת
     const PRESETS = [
       { skin: "#ffe0bd", hair: "#462d19", shirt: "#3498db", style: "short" },
       { skin: "#f1c27d", hair: "#231914", shirt: "#e84393", style: "long" },
@@ -890,7 +1043,7 @@
         this.l1 = `יש לי ${this.total} כדורי גלידה לחלק ל־${this.cones} גביעים`;
         this.l2 = "כמה כדורים שמים בכל גביע?";
         this.phase = "CHOOSE"; this.cx = -160; this.animT = 0; this.timeLeft = this.maxTime; this.fb = ""; this.fbT = 0; this.fbCol = MINT_DARK;
-        this.rects = [0,1,2,3,4].map(i => ({ x: 210 + i * 165, y: 520, w: 140, h: 185 }));
+        this.rects = [0,1,2,3,4].map(i => ({ x: 205 + i * 165, y: 515, w: 146, h: 192 }));
       }
       click(mx, my) {
         if (this.back.hit(mx, my)) return "MAP";
@@ -924,53 +1077,124 @@
             else { this.newCust(); this.fb = "נגמר הזמן! ירד לב אחד"; this.fbCol = CORAL_DARK; this.fbT = 85; }
           }
         }
-        if (this.phase !== "TAKE" && this.cx < 245) this.cx += (245 - this.cx) * 0.12;
+        if (this.phase !== "TAKE" && this.cx < 235) this.cx += (235 - this.cx) * 0.12;
         if (this.phase === "HAND") {
           this.animT += 0.028;
-          if (this.animT >= 1) { this.animT = 0; this.phase = "TAKE"; this.fb = "הלקוח קיבל את הגלידה בשמחה!"; spawnFX(this.cx + 40, 340, 55, [GOLD, PINK, MINT, WHITE]); }
+          if (this.animT >= 1) { this.animT = 0; this.phase = "TAKE"; this.fb = "הלקוח קיבל את הגלידה בשמחה!"; spawnFX(this.cx + 40, 340, 60, [GOLD, PINK, MINT, WHITE]); }
         } else if (this.phase === "TAKE") {
           this.animT += 0.025;
           if (this.animT > 0.35) this.cx -= 10.5;
           if (this.animT >= 1) this.newCust();
         }
       }
+      drawWaffleCone(cx, cy, sc = 1) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+        const coneGrad = ctx.createLinearGradient(-24, 0, 24, 58);
+        coneGrad.addColorStop(0, "#f5cd79");
+        coneGrad.addColorStop(0.55, "#e19f47");
+        coneGrad.addColorStop(1, "#b87324");
+        ctx.beginPath();
+        ctx.moveTo(-24, 8); ctx.lineTo(24, 8); ctx.lineTo(0, 66);
+        ctx.closePath();
+        ctx.fillStyle = coneGrad; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = "#a3631e"; ctx.stroke();
+
+        ctx.save();
+        ctx.clip();
+        for (let k = -36; k <= 36; k += 10) {
+          drawLine(k - 20, 0, k + 26, 66, "rgba(120,65,15,0.32)", 1.5);
+          drawLine(k + 20, 0, k - 26, 66, "rgba(120,65,15,0.32)", 1.5);
+        }
+        ctx.restore();
+        fillRoundRect(-25, 4, 50, 8, 4, "#f7d794", "#b87324", 1.5);
+        ctx.restore();
+      }
       drawCone(n, cx, cy, sc = 1) {
-        drawPolygon([[cx - 22 * sc, cy + 10 * sc], [cx + 22 * sc, cy + 10 * sc], [cx, cy + 62 * sc]], "#e6aa5a");
-        const cols = [PINK, "#fffadc", "#784b2d", MINT, GOLD];
-        for (let s = 0; s < n; s++) drawCircle(cx, cy + (2 - s * 17) * sc, 18 * sc, cols[s % 5]);
+        this.drawWaffleCone(cx, cy, sc);
+        const flavors = [
+          { light: "#ffbfd3", mid: "#ff6b9d", dark: "#c44569" },
+          { light: "#ffffff", mid: "#fff6dc", dark: "#e5d5a8" },
+          { light: "#a87450", mid: "#704224", dark: "#4a2811" },
+          { light: "#a8f0da", mid: "#38d9a9", dark: "#12896a" },
+          { light: "#fff099", mid: "#ffc312", dark: "#d68a00" }
+        ];
+        for (let s = 0; s < n; s++) {
+          const f = flavors[s % flavors.length];
+          const sy = cy + (2 - s * 17) * sc;
+          const sg = ctx.createRadialGradient(cx - 6 * sc, sy - 6 * sc, 3 * sc, cx, sy, 20 * sc);
+          sg.addColorStop(0, f.light);
+          sg.addColorStop(0.6, f.mid);
+          sg.addColorStop(1, f.dark);
+          drawCircle(cx, sy, 18.5 * sc, sg, "rgba(0,0,0,0.08)", 1);
+          drawEllipse(cx - 7 * sc, sy - 6 * sc, 6 * sc, 3.2 * sc, "rgba(255,255,255,0.48)");
+        }
+        if (n >= 3) {
+          const topY = cy + (2 - (n - 1) * 17 - 16) * sc;
+          drawCircle(cx, topY, 6.5 * sc, "#e72e44", "#a81024", 1.5);
+          drawCircle(cx - 2 * sc, topY - 2 * sc, 2 * sc, "#ff99aa");
+        }
       }
       draw(t, mx, my) {
-        ctx.fillStyle = "#f39c12"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-        ctx.fillStyle = "#ffeaa7"; ctx.fillRect(0, 380, WIDTH, HEIGHT - 380);
-        const jy = this.phase === "TAKE" ? -Math.abs(Math.sin(this.animT * Math.PI * 3)) * 18 : Math.sin(t * 4) * 4;
-        drawCartoonPerson(this.cx, 345 + jy, this.preset, this.phase === "TAKE");
-        const b = { x: 390, y: 118, w: 760, h: 148 };
-        drawGlassCard(b, 245, PINK);
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+        bgGrad.addColorStop(0, "#ffeaa7");
+        bgGrad.addColorStop(0.55, "#fab1a0");
+        bgGrad.addColorStop(1, "#e17055");
+        ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+        const stripeW = 80;
+        for (let i = 0; i <= WIDTH / stripeW; i++) {
+          const col = i % 2 === 0 ? "#ff76a5" : "#fff9f0";
+          ctx.fillStyle = col; ctx.fillRect(i * stripeW, 0, stripeW, 74);
+          drawCircle(i * stripeW + stripeW / 2, 74, stripeW / 2, col);
+        }
+        for (let i = 0; i < 16; i++) {
+          const lx = 45 + i * 74, ly = 96 + Math.sin(i * 0.8) * 6;
+          drawCircle(lx, ly, 7, (i + Math.floor(t * 3)) % 2 === 0 ? "#fff3a1" : "#ffffff", GOLD, 1.5);
+        }
+
+        const jy = this.phase === "TAKE" ? -Math.abs(Math.sin(this.animT * Math.PI * 3)) * 18 : Math.sin(t * 3.5) * 4;
+        drawCartoonPerson(this.cx, 355 + jy, this.preset, this.phase === "TAKE", t);
+
+        const counterGrad = ctx.createLinearGradient(0, 480, 0, HEIGHT);
+        counterGrad.addColorStop(0, "#ffffff");
+        counterGrad.addColorStop(0.08, "#ffe8d6");
+        counterGrad.addColorStop(1, "#f4cba8");
+        ctx.fillStyle = counterGrad; ctx.fillRect(0, 480, WIDTH, HEIGHT - 480);
+        drawLine(0, 480, WIDTH, 480, "#e5a67c", 6);
+
+        const b = { x: 390, y: 122, w: 760, h: 146 };
+        drawGlassCard(b, 248, PINK);
         drawText(this.l1, FONT_LG, DARK_TEXT, b.x + b.w / 2, b.y + 42);
         drawText(this.l2, FONT_LG, PINK_DARK, b.x + b.w / 2, b.y + 84);
         drawText("לחץ למטה על הגביע עם מספר הכדורים הנכון", FONT_SM, "#46505f", b.x + b.w / 2, b.y + b.h - 22);
+
         if (this.phase === "CHOOSE") {
-          const tr = { x: 460, y: 300, w: 620, h: 185 };
-          drawGlassCard(tr, 215, GOLD);
-          drawText(`${this.total} ÷ ${this.cones} = ?`, FONT_LG, DARK_TEXT, tr.x + tr.w / 2, tr.y + 30, "ltr");
+          const tr = { x: 460, y: 298, w: 620, h: 170 };
+          drawGlassCard(tr, 228, GOLD);
+          drawText(`${this.total} ÷ ${this.cones} = ?`, FONT_LG, DARK_TEXT, tr.x + tr.w / 2, tr.y + 28, "ltr");
           const sp = Math.min(125, 520 / this.cones), sgx = tr.x + tr.w / 2 - ((this.cones - 1) * sp) / 2;
           for (let k = 0; k < this.cones; k++) {
-            const gx = sgx + k * sp, gy = tr.y + 114;
-            drawPolygon([[gx - 22, gy - 10], [gx + 22, gy - 10], [gx, gy + 45]], "#e6af69");
-            drawText("?", FONT_LG, PINK_DARK, gx, gy - 26);
+            const gx = sgx + k * sp, gy = tr.y + 92;
+            this.drawWaffleCone(gx, gy, 0.85);
+            drawText("?", FONT_LG, PINK_DARK, gx, gy - 12);
           }
           this.rects.forEach((r, i) => {
-            drawGlassCard(r, 245, pointInRect(mx, my, r) && !this.gameOver ? GOLD : PINK);
-            this.drawCone(i + 1, r.x + r.w / 2, r.y + r.h / 2 - 18, 0.84);
-            drawText(i === 0 ? "כדור 1" : `${i + 1} כדורים`, FONT_MD, DARK_TEXT, r.x + r.w / 2, r.y + r.h - 24);
+            const hov = pointInRect(mx, my, r) && !this.gameOver;
+            const cr = { x: r.x, y: r.y + (hov ? -6 : 0), w: r.w, h: r.h };
+            drawGlassCard(cr, 248, hov ? GOLD : PINK);
+            this.drawCone(i + 1, cr.x + cr.w / 2, cr.y + cr.h / 2 - 14, 0.88);
+            drawText(i === 0 ? "כדור 1" : `${i + 1} כדורים`, FONT_MD, DARK_TEXT, cr.x + cr.w / 2, cr.y + cr.h - 22);
           });
         } else if (this.phase === "HAND") {
           const ease = 1 - (1 - this.animT) ** 2, hx = 860 + (415 - 860) * ease, hy = 720 + (420 - 720) * ease;
           drawLine(hx + 160, hy + 220, hx, hy + 20, "#ffd2af", 58);
-          for (let k = 0; k < this.cones; k++) this.drawCone(this.scoops, hx - 35 + (k - (this.cones - 1) / 2) * 38, hy - 65, 0.8);
+          for (let k = 0; k < this.cones; k++) this.drawCone(this.scoops, hx - 35 + (k - (this.cones - 1) / 2) * 38, hy - 65, 0.82);
         }
+
         this.back.draw();
-        drawGlassCard({ x: WIDTH / 2 - 220, y: 22, w: 440, h: 48 }, 235, PINK);
+        drawGlassCard({ x: WIDTH / 2 - 220, y: 22, w: 440, h: 48 }, 240, PINK);
         drawText("דוכן הגלידה של מולטי-לנד", FONT_MD, PINK_DARK, WIDTH / 2, 46);
         drawHUD(this.lives, this.maxLives, TRACKER.current_streak, this.timeLeft, this.maxTime);
         if (this.fbT > 0 || this.gameOver) {
@@ -981,7 +1205,7 @@
       }
     }
 
-    // 3. דוכן הבלונים
+    // 3. דוכן הבלונים — גרסה משודרגת עם בלונים תלת-ממדיים מבריקים, קשרים וחוטים מתפתלים
     class BalloonGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time;
@@ -1001,23 +1225,33 @@
           if (da * db !== this.target && Math.abs(da * db - this.target) <= 10 && !used.has(l)) { used.add(l); chosen.push([da, db, false]); }
         }
         shuffle(chosen);
-        const cols = [CORAL, BLUE_BTN, GOLD, MINT, PURPLE];
-        this.balloons = chosen.map(([a, b, match], i) => ({ a, b, val: a * b, lbl: `${a}×${b}`, match, x: 200 + i * 200, baseY: randInt(360, 480), y: 400, phase: Math.random() * 6.28, color: cols[i % 5], popped: false }));
+        const palettes = [
+          { light: "#ff9ff3", mid: "#ff4757", dark: "#b33939" },
+          { light: "#74b9ff", mid: "#0984e3", dark: "#192a56" },
+          { light: "#ffeaa7", mid: "#f9ca24", dark: "#cc8e35" },
+          { light: "#a8f0da", mid: "#1dd1a1", dark: "#10ac84" },
+          { light: "#e0b3ff", mid: "#9b59b6", dark: "#5f27cd" }
+        ];
+        this.balloons = chosen.map(([a, b, match], i) => ({
+          a, b, val: a * b, lbl: `${a}×${b}`, match,
+          x: 200 + i * 200, baseY: randInt(340, 440), y: 380,
+          phase: Math.random() * 6.28, pal: palettes[i % palettes.length], popped: false
+        }));
       }
       click(mx, my) {
         if (this.back.hit(mx, my)) return "MAP";
         if (this.gameOver) return "MAP";
         for (const b of this.balloons) {
-          if (!b.popped && Math.hypot(mx - b.x, my - b.y) <= 72) {
+          if (!b.popped && Math.hypot(mx - b.x, my - b.y) <= 78) {
             b.popped = true;
             if (b.match) {
-              TRACKER.record(b.a, b.b, true); spawnFX(b.x, b.y, 50, [GOLD, MINT, WHITE, PINK]);
+              TRACKER.record(b.a, b.b, true); spawnFX(b.x, b.y, 55, [GOLD, MINT, WHITE, PINK]);
               const left = this.balloons.filter(x => x.match && !x.popped).length;
               this.fb = left === 0 ? `אלוף! מצאת את כל התרגילים שווים ל־${this.target}! (+3 ₪)` : `בול! ${b.lbl} = ${this.target} (+3 ₪)`;
               this.fbCol = MINT_DARK; this.fbT = 75;
               if (left === 0) this.newRound();
             } else {
-              TRACKER.record(b.a, b.b, false); this.lives--; spawnFX(b.x, b.y, 30, [CORAL, GOLD]);
+              TRACKER.record(b.a, b.b, false); this.lives--; spawnFX(b.x, b.y, 35, [CORAL, GOLD]);
               this.fb = this.lives <= 0 ? `נגמרו הלבבות! ${b.lbl} = ${b.val}, לא ${this.target}` : `אופס! ${b.lbl} = ${b.val} — אנחנו מחפשים ${this.target}`;
               if (this.lives <= 0) this.gameOver = true;
               this.fbCol = CORAL_DARK; this.fbT = 80;
@@ -1037,23 +1271,74 @@
             else { this.newRound(); this.fb = "נגמר הזמן! ירד לב אחד"; this.fbCol = CORAL_DARK; this.fbT = 80; }
           }
         }
-        this.balloons.forEach(b => b.y = b.baseY + Math.sin(t * 2.6 + b.phase) * 22);
+        this.balloons.forEach(b => b.y = b.baseY + Math.sin(t * 2.4 + b.phase) * 20);
       }
-      draw() {
-        ctx.fillStyle = "#8e44ad"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      draw(t) {
+        // רקע קיר דוכן לילה חגיגי עם גרדיאנט
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+        bgGrad.addColorStop(0, "#4a235a");
+        bgGrad.addColorStop(1, "#7d3c98");
+        ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+        // דגלים צבעוניים (Bunting) למעלה
+        drawLine(0, 125, WIDTH, 125, "#dfe6e9", 3);
+        const flagCols = [CORAL, GOLD, MINT, CYAN, PINK];
+        for (let i = 0; i < 16; i++) {
+          const fx = i * 80;
+          drawPolygon([[fx, 125], [fx + 72, 125], [fx + 36, 178]], flagCols[i % flagCols.length], "rgba(255,255,255,0.4)", 1.5);
+        }
+
+        // נורות בצדדים
+        for (let i = 0; i < 12; i++) {
+          const lit = (i + Math.floor(t * 4)) % 2 === 0;
+          drawCircle(32, 180 + i * 48, 7, lit ? "#fff3a1" : "#ff9f43");
+          drawCircle(WIDTH - 32, 180 + i * 48, 7, !lit ? "#fff3a1" : "#ff9f43");
+        }
+
         this.back.draw();
-        drawGlassCard({ x: WIDTH / 2 - 300, y: 16, w: 600, h: 96 }, 242, PURPLE);
+        drawGlassCard({ x: WIDTH / 2 - 300, y: 16, w: 600, h: 96 }, 245, PURPLE);
         drawText("פוצץ את כל הבלונים שהתוצאה שלהם היא:", FONT_SM, "#46505f", WIDTH / 2, 38);
         drawText(this.target, FONT_XL, PURPLE_DARK, WIDTH / 2, 78);
         drawHUD(this.lives, this.maxLives, TRACKER.current_streak, this.timeLeft, this.maxTime);
+
+        // בלונים איכותיים בתלת-ממד מזויף
         this.balloons.forEach(b => {
           if (b.popped) return;
-          drawLine(b.x, b.y + 65, b.x, b.y + 165, WHITE, 3);
-          drawCircle(b.x, b.y, 64, b.color);
-          drawCircle(b.x - 20, b.y - 22, 12, WHITE);
-          drawGlassCard({ x: b.x - 42, y: b.y - 22, w: 84, h: 42 }, 238, DARK_TEXT);
+          // חוט מתפתל
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(b.x, b.y + 78);
+          ctx.bezierCurveTo(b.x - 16, b.y + 125, b.x + 16, b.y + 170, b.x + Math.sin(t * 2 + b.phase) * 14, b.y + 215);
+          ctx.strokeStyle = "rgba(255,255,255,0.85)";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+
+          // קשר קטן בתחתית הבלון
+          drawPolygon([[b.x - 10, b.y + 82], [b.x + 10, b.y + 82], [b.x, b.y + 68]], b.pal.dark);
+
+          // צל רך מאחורי הבלון
+          drawEllipse(b.x + 8, b.y + 10, 62, 74, "rgba(0,0,0,0.22)");
+
+          // גוף הבלון האובלי עם גרדיאנט מבריק
+          const bg = ctx.createRadialGradient(b.x - 22, b.y - 26, 8, b.x, b.y, 78);
+          bg.addColorStop(0, b.pal.light);
+          bg.addColorStop(0.5, b.pal.mid);
+          bg.addColorStop(1, b.pal.dark);
+          drawEllipse(b.x, b.y, 62, 74, bg, "rgba(255,255,255,0.35)", 2);
+
+          // השתקפות אור מבריקה בצד שמאל למעלה
+          ctx.save();
+          ctx.translate(b.x - 26, b.y - 28);
+          ctx.rotate(-0.55);
+          drawEllipse(0, 0, 12, 24, "rgba(255,255,255,0.52)");
+          ctx.restore();
+
+          // תווית התרגיל
+          drawGlassCard({ x: b.x - 44, y: b.y - 22, w: 88, h: 44 }, 242, DARK_TEXT);
           drawText(b.lbl, FONT_MD, DARK_TEXT, b.x, b.y - 1, "ltr");
         });
+
         if (this.fbT > 0 || this.gameOver) {
           if (!this.gameOver) this.fbT--;
           drawGlassCard({ x: WIDTH / 2 - 330, y: HEIGHT - 72, w: 660, h: 50 }, 245, this.fbCol);
@@ -1152,7 +1437,7 @@
       }
     }
 
-    // 5. מכוניות מתנגשות — גרסה משודרגת עם מכוניות אמיתיות, פנסים, אלומות אור, רעידת מסך והדף
+    // 5. מכוניות מתנגשות — גרסה משודרגת
     class BumperGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time; this.spd = d.car_spd;
@@ -1160,10 +1445,7 @@
         this.arena = { x: 110, y: 145, w: 980, h: 520 };
         this.fb = ""; this.fbCol = MINT_DARK; this.fbT = 0;
         this.crashing = false; this.crashTimer = 0; this.crashPair = [];
-        this.boomDone = false;
-        this.shake = 0;
-        this.shockwaves = [];
-        this.floatingTexts = [];
+        this.boomDone = false; this.shake = 0; this.shockwaves = []; this.floatingTexts = [];
         this.newRound();
       }
       newRound() {
@@ -1185,14 +1467,7 @@
         const spots = [[260,280],[600,250],[920,280],[360,520],[820,520]];
         this.cars = vals.map((val, i) => {
           const ang = Math.random() * Math.PI * 2, s = this.spd * (0.8 + Math.random() * 0.35);
-          return {
-            val, x: spots[i][0], y: spots[i][1],
-            vx: Math.cos(ang) * s, vy: Math.sin(ang) * s,
-            angle: ang,
-            pal: palettes[i % palettes.length],
-            r: 52,
-            squash: 0
-          };
+          return { val, x: spots[i][0], y: spots[i][1], vx: Math.cos(ang) * s, vy: Math.sin(ang) * s, angle: ang, pal: palettes[i % palettes.length], r: 52, squash: 0 };
         });
       }
       click(mx, my) {
@@ -1207,14 +1482,11 @@
               const [c1, c2] = this.sel;
               if (c1.val * c2.val === this.target) {
                 TRACKER.record(this.a, this.b, true);
-                this.crashing = true;
-                this.crashTimer = 0;
-                this.crashPair = [c1, c2];
+                this.crashing = true; this.crashTimer = 0; this.crashPair = [c1, c2];
                 this.fb = `בום מושלם! ${c1.val} × ${c2.val} = ${this.target} (+3 ₪)`;
                 this.fbCol = MINT_DARK; this.fbT = 95;
               } else {
-                TRACKER.record(this.a, this.b, false); this.lives--; this.sel = [];
-                this.shake = 10;
+                TRACKER.record(this.a, this.b, false); this.lives--; this.sel = []; this.shake = 10;
                 this.fb = this.lives <= 0 ? `נגמרו הלבבות! אפשר היה ${this.a} × ${this.b} = ${this.target}` : `אופס! ${c1.val} × ${c2.val} = ${c1.val * c2.val} — מחפשים ${this.target}`;
                 if (this.lives <= 0) this.gameOver = true; this.fbCol = CORAL_DARK; this.fbT = 85;
               }
@@ -1227,7 +1499,6 @@
       update(mx, my, dt) {
         this.back.update(mx, my);
         if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 35);
-
         this.shockwaves = this.shockwaves.filter(sw => { sw.r += 260 * dt; sw.alpha -= 1.8 * dt; return sw.alpha > 0; });
         this.floatingTexts = this.floatingTexts.filter(ft => { ft.y -= 55 * dt; ft.life -= dt; return ft.life > 0; });
         this.cars.forEach(c => { if (c.squash > 0) c.squash = Math.max(0, c.squash - dt * 5); });
@@ -1246,23 +1517,18 @@
           const dx = c2.x - c1.x, dy = c2.y - c1.y;
           const dist = Math.hypot(dx, dy) || 1;
           const minDist = c1.r + c2.r - 4;
-          c1.angle = Math.atan2(dy, dx);
-          c2.angle = Math.atan2(-dy, -dx);
-
+          c1.angle = Math.atan2(dy, dx); c2.angle = Math.atan2(-dy, -dx);
           if (this.crashTimer < 0.35 && dist > minDist) {
             const pull = 13;
             c1.x += (dx / dist) * pull; c1.y += (dy / dist) * pull;
             c2.x -= (dx / dist) * pull; c2.y -= (dy / dist) * pull;
-          } else {
-            if (!this.boomDone) {
-              this.boomDone = true;
-              const mxp = (c1.x + c2.x) / 2, myp = (c1.y + c2.y) / 2;
-              this.shake = 18;
-              c1.squash = 0.28; c2.squash = 0.28;
-              this.shockwaves.push({ x: mxp, y: myp, r: 20, alpha: 1 });
-              this.floatingTexts.push({ x: mxp, y: myp - 25, text: "BOOM! +3 ₪", life: 1.0, maxLife: 1.0 });
-              spawnFX(mxp, myp, 75, [GOLD, CYAN, WHITE, MINT, PINK]);
-            }
+          } else if (!this.boomDone) {
+            this.boomDone = true;
+            const mxp = (c1.x + c2.x) / 2, myp = (c1.y + c2.y) / 2;
+            this.shake = 18; c1.squash = 0.28; c2.squash = 0.28;
+            this.shockwaves.push({ x: mxp, y: myp, r: 20, alpha: 1 });
+            this.floatingTexts.push({ x: mxp, y: myp - 25, text: "BOOM! +3 ₪", life: 1.0, maxLife: 1.0 });
+            spawnFX(mxp, myp, 75, [GOLD, CYAN, WHITE, MINT, PINK]);
           }
           this.crashTimer += dt;
           if (this.crashTimer >= 0.85) this.newRound();
@@ -1270,14 +1536,12 @@
         }
 
         this.cars.forEach(c => {
-          c.x += c.vx; c.y += c.vy;
-          let hitWall = false;
+          c.x += c.vx; c.y += c.vy; let hitWall = false;
           if (c.x - c.r < this.arena.x + 18) { c.x = this.arena.x + 18 + c.r; c.vx = Math.abs(c.vx); hitWall = true; }
           if (c.x + c.r > this.arena.x + this.arena.w - 18) { c.x = this.arena.x + this.arena.w - 18 - c.r; c.vx = -Math.abs(c.vx); hitWall = true; }
           if (c.y - c.r < this.arena.y + 18) { c.y = this.arena.y + 18 + c.r; c.vy = Math.abs(c.vy); hitWall = true; }
           if (c.y + c.r > this.arena.y + this.arena.h - 18) { c.y = this.arena.y + this.arena.h - 18 - c.r; c.vy = -Math.abs(c.vy); hitWall = true; }
           if (hitWall) c.squash = 0.16;
-
           const targetAng = Math.atan2(c.vy, c.vx);
           let diff = targetAng - c.angle;
           while (diff > Math.PI) diff -= Math.PI * 2;
@@ -1292,13 +1556,9 @@
             const dist = Math.hypot(dx, dy) || 0.001;
             const minDist = c1.r + c2.r + 4;
             if (dist < minDist) {
-              const nx = dx / dist, ny = dy / dist;
-              const overlap = (minDist - dist) / 2;
-              c1.x -= nx * overlap; c1.y -= ny * overlap;
-              c2.x += nx * overlap; c2.y += ny * overlap;
-              const tvx = c1.vx, tvy = c1.vy;
-              c1.vx = c2.vx; c1.vy = c2.vy;
-              c2.vx = tvx; c2.vy = tvy;
+              const nx = dx / dist, ny = dy / dist, overlap = (minDist - dist) / 2;
+              c1.x -= nx * overlap; c1.y -= ny * overlap; c2.x += nx * overlap; c2.y += ny * overlap;
+              const tvx = c1.vx, tvy = c1.vy; c1.vx = c2.vx; c1.vy = c2.vy; c2.vx = tvx; c2.vy = tvy;
               c1.squash = 0.14; c2.squash = 0.14;
               spawnFX((c1.x + c2.x) / 2, (c1.y + c2.y) / 2, 6, [GOLD, WHITE]);
             }
@@ -1308,112 +1568,53 @@
       drawCar(c, isSel, t) {
         ctx.save();
         ctx.translate(c.x, c.y);
-
-        ctx.save();
-        ctx.translate(6, 10);
-        ctx.rotate(c.angle);
-        drawEllipse(0, 0, c.r + 4, c.r * 0.82, "rgba(0,0,0,0.35)");
-        ctx.restore();
-
+        ctx.save(); ctx.translate(6, 10); ctx.rotate(c.angle); drawEllipse(0, 0, c.r + 4, c.r * 0.82, "rgba(0,0,0,0.35)"); ctx.restore();
         if (isSel) {
-          ctx.save();
-          ctx.strokeStyle = GOLD;
-          ctx.lineWidth = 5;
-          ctx.setLineDash([12, 6]);
-          ctx.beginPath();
-          ctx.arc(0, 0, c.r + 12, t * 2, t * 2 + Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
+          ctx.save(); ctx.strokeStyle = GOLD; ctx.lineWidth = 5; ctx.setLineDash([12, 6]);
+          ctx.beginPath(); ctx.arc(0, 0, c.r + 12, t * 2, t * 2 + Math.PI * 2); ctx.stroke(); ctx.restore();
         }
-
-        ctx.rotate(c.angle);
-        const sx = 1 - c.squash;
-        const sy = 1 + c.squash;
-        ctx.scale(sx, sy);
-
+        ctx.rotate(c.angle); ctx.scale(1 - c.squash, 1 + c.squash);
         const beamGrad = ctx.createLinearGradient(c.r - 10, 0, c.r + 85, 0);
-        beamGrad.addColorStop(0, "rgba(255, 250, 190, 0.38)");
-        beamGrad.addColorStop(1, "rgba(255, 250, 190, 0)");
+        beamGrad.addColorStop(0, "rgba(255, 250, 190, 0.38)"); beamGrad.addColorStop(1, "rgba(255, 250, 190, 0)");
         ctx.fillStyle = beamGrad;
-        ctx.beginPath();
-        ctx.moveTo(c.r - 14, -18); ctx.lineTo(c.r + 85, -42); ctx.lineTo(c.r + 85, 42); ctx.lineTo(c.r - 14, 18);
-        ctx.closePath();
-        ctx.fill();
-
+        ctx.beginPath(); ctx.moveTo(c.r - 14, -18); ctx.lineTo(c.r + 85, -42); ctx.lineTo(c.r + 85, 42); ctx.lineTo(c.r - 14, 18); ctx.closePath(); ctx.fill();
         drawEllipse(0, 0, c.r + 2, c.r * 0.82, "#1e272e", "#0a0e14", 3);
         drawEllipse(0, 0, c.r - 2, c.r * 0.77, "#2f3640");
-
         const bodyGrad = ctx.createRadialGradient(-8, -8, 6, 0, 0, c.r);
-        bodyGrad.addColorStop(0, c.pal.light);
-        bodyGrad.addColorStop(0.65, c.pal.main);
-        bodyGrad.addColorStop(1, c.pal.dark);
+        bodyGrad.addColorStop(0, c.pal.light); bodyGrad.addColorStop(0.65, c.pal.main); bodyGrad.addColorStop(1, c.pal.dark);
         drawEllipse(0, 0, c.r - 8, c.r * 0.68, bodyGrad, WHITE, 2);
-
-        ctx.fillStyle = "rgba(255,255,255,0.28)";
-        ctx.fillRect(-c.r + 16, -6, (c.r - 16) * 2, 12);
-
-        ctx.beginPath();
-        ctx.arc(6, 0, c.r * 0.48, -Math.PI * 0.38, Math.PI * 0.38);
-        ctx.lineWidth = 9;
-        ctx.strokeStyle = "#dff9fb";
-        ctx.lineCap = "round";
-        ctx.stroke();
-
-        drawCircle(c.r - 13, -18, 6, "#fff200", "#ffffff", 1.5);
-        drawCircle(c.r - 13, 18, 6, "#fff200", "#ffffff", 1.5);
-
+        ctx.fillStyle = "rgba(255,255,255,0.28)"; ctx.fillRect(-c.r + 16, -6, (c.r - 16) * 2, 12);
+        ctx.beginPath(); ctx.arc(6, 0, c.r * 0.48, -Math.PI * 0.38, Math.PI * 0.38); ctx.lineWidth = 9; ctx.strokeStyle = "#dff9fb"; ctx.lineCap = "round"; ctx.stroke();
+        drawCircle(c.r - 13, -18, 6, "#fff200", "#ffffff", 1.5); drawCircle(c.r - 13, 18, 6, "#fff200", "#ffffff", 1.5);
         const wob = Math.sin(t * 14 + c.val) * 6;
-        drawLine(-c.r + 12, 0, -c.r - 18, wob, "#dfe6e9", 3);
-        drawCircle(-c.r - 18, wob, 5, GOLD, WHITE, 1.5);
-
+        drawLine(-c.r + 12, 0, -c.r - 18, wob, "#dfe6e9", 3); drawCircle(-c.r - 18, wob, 5, GOLD, WHITE, 1.5);
         ctx.restore();
-
-        ctx.save();
-        ctx.translate(c.x, c.y);
-        const badge = { x: -24, y: -18, w: 48, h: 36 };
-        drawGlassCard(badge, 245, isSel ? GOLD : DARK_TEXT);
-        drawText(c.val, FONT_LG, DARK_TEXT, 0, 1);
-        ctx.restore();
+        ctx.save(); ctx.translate(c.x, c.y);
+        drawGlassCard({ x: -24, y: -18, w: 48, h: 36 }, 245, isSel ? GOLD : DARK_TEXT);
+        drawText(c.val, FONT_LG, DARK_TEXT, 0, 1); ctx.restore();
       }
       draw(t) {
         ctx.save();
-        if (this.shake > 0) {
-          ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
-        }
-
+        if (this.shake > 0) ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
         ctx.fillStyle = "#0f1526"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
         for (let i = 0; i < 18; i++) {
           const lit = (i + Math.floor(t * 5)) % 3 === 0;
           drawCircle(40 + i * 66, 128, lit ? 7 : 5, lit ? GOLD : (i % 2 === 0 ? CYAN : PINK));
         }
-
         fillRoundRect(this.arena.x, this.arena.y, this.arena.w, this.arena.h, 46, "#1f2a44", Math.floor(t * 3) % 2 === 0 ? CYAN : PINK, 6);
-        ctx.save();
-        roundRectPath(this.arena.x + 12, this.arena.y + 12, this.arena.w - 24, this.arena.h - 24, 38);
-        ctx.clip();
+        ctx.save(); roundRectPath(this.arena.x + 12, this.arena.y + 12, this.arena.w - 24, this.arena.h - 24, 38); ctx.clip();
         for (let gx = this.arena.x; gx < this.arena.x + this.arena.w; gx += 65) drawLine(gx, this.arena.y, gx, this.arena.y + this.arena.h, "rgba(255,255,255,0.06)", 2);
         for (let gy = this.arena.y; gy < this.arena.y + this.arena.h; gy += 65) drawLine(this.arena.x, gy, this.arena.x + this.arena.w, gy, "rgba(255,255,255,0.06)", 2);
         ctx.restore();
-
         this.cars.forEach(c => this.drawCar(c, this.sel.includes(c), t));
-
         this.shockwaves.forEach(sw => {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(255, 210, 60, ${sw.alpha})`;
-          ctx.lineWidth = 8 * sw.alpha;
-          ctx.stroke();
-          ctx.restore();
+          ctx.save(); ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 210, 60, ${sw.alpha})`; ctx.lineWidth = 8 * sw.alpha; ctx.stroke(); ctx.restore();
         });
-
         this.floatingTexts.forEach(ft => {
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
-          drawText(ft.text, FONT_XL, GOLD, ft.x, ft.y);
-          ctx.restore();
+          ctx.save(); ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          drawText(ft.text, FONT_XL, GOLD, ft.x, ft.y); ctx.restore();
         });
-
         drawGlassCard({ x: WIDTH / 2 - 290, y: 16, w: 580, h: 94 }, 242, CYAN);
         drawText("התנגש ב־2 מכוניות שהמכפלה שלהן שווה ל:", FONT_SM, "#46505f", WIDTH / 2, 38);
         drawText(this.sel.length === 1 ? `${this.sel[0].val} × ? = ${this.target}` : `? × ? = ${this.target}`, FONT_XL, DARK_TEXT, WIDTH / 2, 76, "ltr");
@@ -1427,7 +1628,7 @@
       }
     }
 
-    // 6. קליעת טבעות
+    // 6. קליעת טבעות — גרסה משודרגת עם בקבוקי זכוכית אמיתיים, השתקפויות, פקקי מתכת וטבעת 3D
     class RingTossGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time;
@@ -1437,8 +1638,14 @@
       newQ() {
         [this.a, this.b] = TRACKER.pickPair(); this.ans = this.b; this.timeLeft = this.maxTime;
         const wr = new Set(); while (wr.size < 4) { const w = this.ans + randChoice([-4,-3,-2,-1,1,2,3,4]); if (w >= 1 && w <= 10 && w !== this.ans) wr.add(w); }
-        const cols = [CORAL, BLUE_BTN, MINT, PURPLE, ORANGE];
-        this.bottles = shuffle([this.ans, ...wr]).map((val, i) => ({ val, x: 200 + i * 200, y: 415, color: cols[i] }));
+        const palettes = [
+          { light: "#ff9ff3", mid: "#eb4d4b", dark: "#962827" },
+          { light: "#74b9ff", mid: "#0984e3", dark: "#06497d" },
+          { light: "#a8f0da", mid: "#1dd1a1", dark: "#0e6f56" },
+          { light: "#d6a2e8", mid: "#8e44ad", dark: "#4c225e" },
+          { light: "#ffeaa7", mid: "#f39c12", dark: "#9c640c" }
+        ];
+        this.bottles = shuffle([this.ans, ...wr]).map((val, i) => ({ val, x: 200 + i * 200, y: 420, pal: palettes[i] }));
         this.throwing = false; this.throwT = 0; this.targetIdx = null;
       }
       click(mx, my) {
@@ -1446,7 +1653,7 @@
         if (this.gameOver) return "MAP";
         if (!this.throwing) {
           this.bottles.forEach((b, i) => {
-            if (pointInRect(mx, my, { x: b.x - 50, y: b.y - 95, w: 100, h: 175 })) { this.throwing = true; this.throwT = 0; this.targetIdx = i; }
+            if (pointInRect(mx, my, { x: b.x - 52, y: b.y - 105, w: 104, h: 185 })) { this.throwing = true; this.throwT = 0; this.targetIdx = i; }
           });
         }
         return null;
@@ -1462,11 +1669,11 @@
           }
         }
         if (this.throwing) {
-          this.throwT += 0.045;
+          this.throwT += 0.042;
           if (this.throwT >= 1) {
             this.throwing = false; const b = this.bottles[this.targetIdx];
             if (b.val === this.ans) {
-              TRACKER.record(this.a, this.b, true); spawnFX(b.x, b.y - 20, 55, [GOLD, MINT, WHITE, PINK]);
+              TRACKER.record(this.a, this.b, true); spawnFX(b.x, b.y - 30, 60, [GOLD, MINT, WHITE, PINK]);
               this.fb = `קליעה בול! ${this.a} × ${this.b} = ${this.a * this.b} (+3 ₪)`; this.fbCol = MINT_DARK; this.fbT = 75; this.newQ();
             } else {
               TRACKER.record(this.a, this.b, false); this.lives--;
@@ -1476,29 +1683,85 @@
           }
         }
       }
-      draw(t, mx, my) {
-        ctx.fillStyle = "#78c8f5"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-        ctx.fillStyle = "#a57044"; ctx.fillRect(0, 445, WIDTH, HEIGHT - 445);
-        ctx.fillStyle = "#c38a56"; ctx.fillRect(0, 445, WIDTH, 34);
-        for (let i = 0; i <= WIDTH / 80; i++) {
-          const col = i % 2 === 0 ? CORAL : WHITE;
-          ctx.fillStyle = col; ctx.fillRect(i * 80, 0, 80, 120); drawCircle(i * 80 + 40, 120, 40, col);
+      drawBottle(b, hov) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+
+        // צל הבקבוק על דלפק העץ
+        drawEllipse(0, 72, 38, 11, "rgba(0,0,0,0.32)");
+
+        // הילה זוהרת במעבר עכבר
+        if (hov) {
+          drawEllipse(0, -10, 48, 92, "rgba(255, 195, 18, 0.25)");
         }
+
+        // גוף בקבוק הזכוכית עם גרדיאנט צילינדרי
+        const bg = ctx.createLinearGradient(-32, 0, 32, 0);
+        bg.addColorStop(0, b.pal.dark);
+        bg.addColorStop(0.28, b.pal.light);
+        bg.addColorStop(0.65, b.pal.mid);
+        bg.addColorStop(1, b.pal.dark);
+
+        // תחתית וגוף הבקבוק
+        fillRoundRect(-32, -26, 64, 98, 20, bg, "rgba(255,255,255,0.45)", 2);
+        // צוואר הבקבוק
+        fillRoundRect(-14, -84, 28, 66, 8, bg, "rgba(255,255,255,0.4)", 1.5);
+        // פקק מתכת מוזהב
+        fillRoundRect(-17, -94, 34, 15, 4, "#f9ca24", "#b8860b", 2);
+        drawLine(-11, -90, 11, -90, "rgba(255,255,255,0.65)", 2);
+
+        // פס השתקפות זכוכית מבריק לאורך הבקבוק
+        fillRoundRect(-22, -16, 7, 74, 3, "rgba(255,255,255,0.45)");
+        fillRoundRect(-8, -76, 4, 52, 2, "rgba(255,255,255,0.42)");
+
+        // תווית לבנה עם המספר
+        fillRoundRect(-28, 4, 56, 42, 8, "#fffef8", GOLD, 2.5);
+        drawText(b.val, FONT_LG, DARK_TEXT, 0, 26);
+
+        ctx.restore();
+      }
+      draw(t, mx, my) {
+        // רקע דוכן קרנבל חמים
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, 450);
+        skyGrad.addColorStop(0, "#1e3799");
+        skyGrad.addColorStop(1, "#4a69bd");
+        ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, WIDTH, 450);
+
+        // גגון פסים אדום-לבן למעלה
+        for (let i = 0; i <= WIDTH / 80; i++) {
+          const col = i % 2 === 0 ? "#e55039" : "#fff9f0";
+          ctx.fillStyle = col; ctx.fillRect(i * 80, 0, 80, 96);
+          drawCircle(i * 80 + 40, 96, 40, col);
+        }
+
+        // דלפק עץ עם מרקם קווים וצל
+        const woodGrad = ctx.createLinearGradient(0, 465, 0, HEIGHT);
+        woodGrad.addColorStop(0, "#d4a373");
+        woodGrad.addColorStop(0.12, "#bc6c25");
+        woodGrad.addColorStop(1, "#6c3c12");
+        ctx.fillStyle = woodGrad; ctx.fillRect(0, 465, WIDTH, HEIGHT - 465);
+        drawLine(0, 465, WIDTH, 465, "#faedcd", 6);
+        for (let y = 515; y < HEIGHT; y += 45) drawLine(0, y, WIDTH, y, "rgba(0,0,0,0.16)", 3);
+
+        // ציור הבקבוקים
         this.bottles.forEach(b => {
-          const hov = pointInRect(mx, my, { x: b.x - 50, y: b.y - 95, w: 100, h: 175 }) && !this.throwing && !this.gameOver;
-          fillRoundRect(b.x - 30, b.y - 25, 60, 92, 18, b.color);
-          fillRoundRect(b.x - 14, b.y - 78, 28, 58, 8, b.color);
-          fillRoundRect(b.x - 16, b.y - 88, 32, 14, 5, GOLD);
-          if (hov) fillRoundRect(b.x - 36, b.y - 94, 72, 168, 20, null, GOLD, 4);
-          drawGlassCard({ x: b.x - 28, y: b.y + 2, w: 56, h: 38 }, 245, DARK_TEXT);
-          drawText(b.val, FONT_LG, DARK_TEXT, b.x, b.y + 21);
+          const hov = pointInRect(mx, my, { x: b.x - 52, y: b.y - 105, w: 104, h: 185 }) && !this.throwing && !this.gameOver;
+          this.drawBottle(b, hov);
         });
+
+        // טבעת זהב תלת-ממדית עפה בקשת
         if (this.throwing && this.targetIdx !== null) {
           const p = this.throwT, tb = this.bottles[this.targetIdx];
-          const rx = WIDTH / 2 + (tb.x - WIDTH / 2) * p, ry = (HEIGHT - 30) + ((tb.y - 65) - (HEIGHT - 30)) * p - Math.sin(p * Math.PI) * 210;
-          drawEllipse(rx, ry, 55 - 19 * p, 21 - 8 * p, null, GOLD, 10);
+          const rx = WIDTH / 2 + (tb.x - WIDTH / 2) * p;
+          const ry = (HEIGHT - 30) + ((tb.y - 72) - (HEIGHT - 30)) * p - Math.sin(p * Math.PI) * 230;
+          const rw = 62 - 22 * p, rh = 24 - 10 * p;
+          ctx.save();
+          drawEllipse(rx, ry + 4, rw, rh, null, "#b8860b", 12);
+          drawEllipse(rx, ry, rw, rh, null, "#ffeaa7", 8);
+          ctx.restore();
         }
-        drawGlassCard({ x: WIDTH / 2 - 260, y: 16, w: 520, h: 94 }, 242, ORANGE);
+
+        drawGlassCard({ x: WIDTH / 2 - 260, y: 16, w: 520, h: 94 }, 245, ORANGE);
         drawText("קליעת טבעות: מצא את המספר החסר", FONT_SM, "#46505f", WIDTH / 2, 38);
         drawText(`${this.a} × ? = ${this.a * this.b}`, FONT_XL, DARK_TEXT, WIDTH / 2, 76, "ltr");
         this.back.draw(); drawHUD(this.lives, this.maxLives, TRACKER.current_streak, this.timeLeft, this.maxTime);
