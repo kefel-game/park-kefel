@@ -106,22 +106,21 @@
 <body>
 
   <div id="top-controls">
-    <span class="mini-btn" id="user-badge">אורח</span>
-    <button class="mini-btn" id="logout-btn">התחבר / החלף משתמש</button>
+    <span class="mini-btn hidden" id="user-badge">אורח</span>
+    <button class="mini-btn hidden" id="logout-btn">יציאה</button>
   </div>
 
-  <!-- מוסתר כברירת מחדל כדי להיכנס ישר למשחק -->
-  <div id="auth-overlay" class="hidden">
+  <div id="auth-overlay">
     <div class="auth-card">
       <h1>🎡 מולטי-לנד: פארק הכפל</h1>
       <p>בחר שם משתמש וסיסמה כדי לשמור מטבעות, פרסים והתקדמות!</p>
-      <input id="username-input" type="text" placeholder="שם משתמש באנגלית או מספרים (לדוגמה: dani12)" />
-      <input id="pass-input" type="password" placeholder="סיסמה (לפחות 6 תווים)" />
+      <input id="username-input" type="text" autocomplete="off" placeholder="שם משתמש באנגלית או מספרים (לדוגמה: dani12)" />
+      <input id="pass-input" type="password" autocomplete="new-password" placeholder="סיסמה (לפחות 6 תווים)" />
       <div class="auth-btns">
         <button class="btn btn-blue" id="login-btn">התחבר</button>
         <button class="btn btn-mint" id="register-btn">הרשמה חדשה</button>
       </div>
-      <button class="btn btn-orange" id="guest-btn">המשך כאורח (סגור חלון)</button>
+      <button class="btn btn-orange" id="guest-btn">כניסה כאורח (משחק מיידי)</button>
       <div id="auth-msg"></div>
     </div>
   </div>
@@ -155,6 +154,17 @@
       if (clean.includes("@")) return clean;
       return `${clean}@kefelgame.com`;
     }
+
+    function clearAuthFields() {
+      const u = document.getElementById("username-input");
+      const p = document.getElementById("pass-input");
+      if (u) u.value = "";
+      if (p) p.value = "";
+    }
+
+    // איפוס השדות בטעינת הדף (נגד מילוי אוטומטי של הדפדפן)
+    clearAuthFields();
+    setTimeout(clearAuthFields, 150);
 
     // =========================================================================
     // קבועים וצבעים
@@ -204,10 +214,10 @@
     const pointInRect = (px, py, r) => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
 
     // =========================================================================
-    // מעקב התקדמות + סנכרון Firebase (ברירת מחדל: אורח פעיל)
+    // מעקב התקדמות + סנכרון Firebase
     // =========================================================================
     let currentUser = null;
-    let isGuest = true;
+    let isGuest = sessionStorage.getItem("playerMode") === "guest";
 
     class ProgressTracker {
       constructor() { this.reset(); }
@@ -291,10 +301,15 @@
     const userBadge = document.getElementById("user-badge");
     const logoutBtn = document.getElementById("logout-btn");
 
-    function enterGame(label, isLoggedIn = false) {
+    function enterGame(label) {
       authOverlay.classList.add("hidden");
       userBadge.textContent = label;
-      logoutBtn.textContent = isLoggedIn ? "יציאה" : "התחבר / הרשם";
+      userBadge.classList.remove("hidden");
+      logoutBtn.classList.remove("hidden");
+    }
+
+    if (isGuest) {
+      enterGame("אורח");
     }
 
     document.getElementById("login-btn").onclick = async () => {
@@ -308,7 +323,7 @@
         const cred = await signInWithEmailAndPassword(auth, fakeEmail, pass);
         currentUser = cred.user;
         await loadCloud(currentUser.uid);
-        enterGame(currentUser.email.split("@")[0], true);
+        enterGame(currentUser.email.split("@")[0]);
       } catch (e) {
         console.error(e);
         authMsg.textContent = "שגיאה בהתחברות: בדוק שם משתמש וסיסמה";
@@ -329,7 +344,7 @@
         currentUser = cred.user;
         TRACKER.reset();
         await saveCloud();
-        enterGame(currentUser.email.split("@")[0], true);
+        enterGame(currentUser.email.split("@")[0]);
       } catch (e) {
         console.error(e);
         if (e.code === "auth/email-already-in-use") authMsg.textContent = "שם המשתמש הזה כבר תפוס, בחר שם אחר";
@@ -340,23 +355,26 @@
 
     document.getElementById("guest-btn").onclick = () => {
       isGuest = true;
+      currentUser = null;
       sessionStorage.setItem("playerMode", "guest");
-      authOverlay.classList.add("hidden");
+      TRACKER.reset();
+      enterGame("אורח");
     };
 
     logoutBtn.onclick = async () => {
-      if (!isGuest && auth.currentUser) {
-        try { await signOut(auth); } catch (e) { console.error(e); }
-        isGuest = true;
-        currentUser = null;
-        sessionStorage.setItem("playerMode", "guest");
-        TRACKER.reset();
-        state = "MAP"; activeGame = null;
-        enterGame("אורח", false);
-      } else {
-        authMsg.textContent = "";
-        authOverlay.classList.remove("hidden");
-      }
+      try {
+        if (!isGuest && auth.currentUser) await signOut(auth);
+      } catch (e) { console.error(e); }
+      isGuest = false;
+      currentUser = null;
+      sessionStorage.removeItem("playerMode");
+      TRACKER.reset();
+      state = "MAP"; activeGame = null;
+      userBadge.classList.add("hidden"); logoutBtn.classList.add("hidden");
+      authMsg.textContent = "";
+      authOverlay.classList.remove("hidden");
+      clearAuthFields();
+      setTimeout(clearAuthFields, 100);
     };
 
     onAuthStateChanged(auth, async (u) => {
@@ -365,11 +383,10 @@
         sessionStorage.removeItem("playerMode");
         currentUser = u;
         await loadCloud(u.uid);
-        enterGame(u.email.split("@")[0], true);
-      } else {
+        enterGame(u.email.split("@")[0]);
+      } else if (sessionStorage.getItem("playerMode") === "guest") {
         isGuest = true;
-        currentUser = null;
-        enterGame("אורח", false);
+        enterGame("אורח");
       }
     });
 
@@ -1137,7 +1154,7 @@
       }
     }
 
-    // 5. מכוניות מתנגשות
+    // 5. מכוניות מתנגשות (מניעת חפיפה + אנימציית התנגשות)
     class BumperGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time; this.spd = d.car_spd;
