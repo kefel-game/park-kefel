@@ -148,12 +148,12 @@
     const auth = getAuth(fbApp);
     const db = getFirestore(fbApp);
 
-    // המרת שם משתמש למייל פיקטיבי כדי ש-Firebase יקבל אותו
+    // המרת שם משתמש למייל פיקטיבי תקני כדי ש-Firebase יקבל אותו בעקביות
     function usernameToFakeEmail(rawUsername) {
-      const clean = rawUsername.trim().toLowerCase().replace(/\s+/g, "");
+      const clean = rawUsername.trim().toLowerCase().replace(/[^a-z0-9@._-]/g, "");
       if (!clean) return "";
-      if (clean.includes("@")) return clean; // תמיכה לאחור למי שכבר נרשם עם מייל
-      return `${clean}@kefelgame.local`;
+      if (clean.includes("@")) return clean;
+      return `${clean}@kefelgame.com`;
     }
 
     // =========================================================================
@@ -192,6 +192,7 @@
       { id: "duck",    name: "ברווזון גומי",   price: 21, cat: "בובה" },
       { id: "balloon", name: "בלון כוכב",      price: 24, cat: "מזכרת" },
       { id: "teddy",   name: "בובת דובי",      price: 30, cat: "בובה" },
+      { id: "squishy", name: "סקוושי מנצנץ",   price: 35, cat: "צעצוע" },
       { id: "unicorn", name: "בובת חד-קרן",    price: 45, cat: "בובה" },
       { id: "crown",   name: "כתר VIP מוזהב",  price: 60, cat: "יוקרה" },
       { id: "trophy",  name: "גביע האלוף",     price: 90, cat: "יוקרה" }
@@ -205,7 +206,9 @@
     // =========================================================================
     // מעקב התקדמות + סנכרון Firebase
     // =========================================================================
-    let currentUser = null, isGuest = false;
+    let currentUser = null;
+    let isGuest = sessionStorage.getItem("playerMode") === "guest";
+
     class ProgressTracker {
       constructor() { this.reset(); }
       reset() {
@@ -268,7 +271,7 @@
           TRACKER.owned = new Set(d.owned || []);
           if (d.facts) Object.assign(TRACKER.facts, d.facts);
         }
-      } catch (e) { console.error(e); }
+      } catch (e) { console.error("שגיאה בטעינה מהענן:", e); }
     }
     async function saveCloud() {
       if (isGuest || !currentUser) return;
@@ -279,7 +282,7 @@
           facts: TRACKER.facts,
           updatedAt: Date.now()
         }, { merge: true });
-      } catch (e) { console.error(e); }
+      } catch (e) { console.error("שגיאה בשמירה לענן:", e); }
     }
 
     // התחברות / הרשמה / אורח
@@ -295,15 +298,29 @@
       logoutBtn.classList.remove("hidden");
     }
 
+    // אם המשתמש כבר נכנס כאורח באותו סשן, דלג ישירות למפה
+    if (isGuest) {
+      enterGame("אורח");
+    }
+
     document.getElementById("login-btn").onclick = async () => {
       authMsg.textContent = "";
       const fakeEmail = usernameToFakeEmail(document.getElementById("username-input").value);
       const pass = document.getElementById("pass-input").value;
-      if (!fakeEmail) { authMsg.textContent = "נא להקליד שם משתמש"; return; }
+      if (!fakeEmail) { authMsg.textContent = "נא להקליד שם משתמש באנגלית או מספרים"; return; }
       try {
-        await signInWithEmailAndPassword(auth, fakeEmail, pass);
-      } catch { authMsg.textContent = "שגיאה בהתחברות: בדוק שם משתמש וסיסמה"; }
+        sessionStorage.removeItem("playerMode");
+        isGuest = false;
+        const cred = await signInWithEmailAndPassword(auth, fakeEmail, pass);
+        currentUser = cred.user;
+        await loadCloud(currentUser.uid);
+        enterGame(currentUser.email.split("@")[0]);
+      } catch (e) {
+        console.error(e);
+        authMsg.textContent = "שגיאה בהתחברות: בדוק שם משתמש וסיסמה";
+      }
     };
+
     document.getElementById("register-btn").onclick = async () => {
       authMsg.textContent = "";
       const rawName = document.getElementById("username-input").value.trim();
@@ -312,29 +329,53 @@
       if (!fakeEmail) { authMsg.textContent = "נא להקליד שם משתמש באנגלית או מספרים"; return; }
       if (pass.length < 6) { authMsg.textContent = "הסיסמה צריכה להכיל לפחות 6 תווים"; return; }
       try {
-        await createUserWithEmailAndPassword(auth, fakeEmail, pass);
+        sessionStorage.removeItem("playerMode");
+        isGuest = false;
+        const cred = await createUserWithEmailAndPassword(auth, fakeEmail, pass);
+        currentUser = cred.user;
+        TRACKER.reset();
+        await saveCloud();
+        enterGame(currentUser.email.split("@")[0]);
       } catch (e) {
+        console.error(e);
         if (e.code === "auth/email-already-in-use") authMsg.textContent = "שם המשתמש הזה כבר תפוס, בחר שם אחר";
         else if (e.code === "auth/invalid-email") authMsg.textContent = "נא להשתמש באותיות באנגלית ומספרים בלבד (ללא רווחים)";
         else authMsg.textContent = "שגיאה בהרשמה, נסה שם משתמש באנגלית וסיסמה בת 6 תווים ומעלה";
       }
     };
+
     document.getElementById("guest-btn").onclick = () => {
-      isGuest = true; currentUser = null; TRACKER.reset();
+      isGuest = true;
+      currentUser = null;
+      sessionStorage.setItem("playerMode", "guest");
+      TRACKER.reset();
       enterGame("אורח");
     };
+
     logoutBtn.onclick = async () => {
-      if (!isGuest) await signOut(auth);
-      isGuest = false; currentUser = null; TRACKER.reset();
+      try {
+        if (!isGuest && auth.currentUser) await signOut(auth);
+      } catch (e) { console.error(e); }
+      isGuest = false;
+      currentUser = null;
+      sessionStorage.removeItem("playerMode");
+      TRACKER.reset();
       state = "MAP"; activeGame = null;
       userBadge.classList.add("hidden"); logoutBtn.classList.add("hidden");
       authOverlay.classList.remove("hidden");
+      authMsg.textContent = "";
     };
+
     onAuthStateChanged(auth, async (u) => {
       if (u) {
-        isGuest = false; currentUser = u;
+        isGuest = false;
+        sessionStorage.removeItem("playerMode");
+        currentUser = u;
         await loadCloud(u.uid);
         enterGame(u.email.split("@")[0]);
+      } else if (sessionStorage.getItem("playerMode") === "guest") {
+        isGuest = true;
+        enterGame("אורח");
       }
     });
 
@@ -366,7 +407,6 @@
       ctx.stroke();
       ctx.restore();
     }
-    // נוספה תמיכה בכיווניות dir (ברירת מחדל rtl לעברית, ltr לתרגילי חשבון)
     function drawText(text, font, color, cx, cy, dir = "rtl") {
       ctx.save();
       ctx.font = font;
@@ -455,6 +495,20 @@
         drawCircle(cx - 6 * s, cy - 11 * s, 2.5 * s, DARK_TEXT);
         drawCircle(cx + 6 * s, cy - 11 * s, 2.5 * s, DARK_TEXT);
         drawCircle(cx, cy - 3 * s, 3 * s, DARK_TEXT);
+      } else if (id === "squishy") {
+        // סקוושי מנצנץ בגווני פסטל ורוד-סגול
+        drawEllipse(cx, cy + 6 * s, 22 * s, 18 * s, "#ff9ff3", "#f368e0", 2);
+        drawCircle(cx - 14 * s, cy - 10 * s, 8 * s, "#ff9ff3", "#f368e0", 2);
+        drawCircle(cx + 14 * s, cy - 10 * s, 8 * s, "#ff9ff3", "#f368e0", 2);
+        drawCircle(cx - 7 * s, cy + 3 * s, 2.8 * s, DARK_TEXT);
+        drawCircle(cx + 7 * s, cy + 3 * s, 2.8 * s, DARK_TEXT);
+        drawEllipse(cx - 12 * s, cy + 8 * s, 4 * s, 2.5 * s, "#ff6b81");
+        drawEllipse(cx + 12 * s, cy + 8 * s, 4 * s, 2.5 * s, "#ff6b81");
+        ctx.beginPath(); ctx.arc(cx, cy + 8 * s, 4 * s, 0.1, Math.PI - 0.1);
+        ctx.lineWidth = 2; ctx.strokeStyle = DARK_TEXT; ctx.stroke();
+        // נצנצים מוזהבים מסביב
+        drawText("✨", `bold ${Math.round(16 * s)}px Arial`, GOLD, cx + 22 * s, cy - 16 * s);
+        drawText("✦", `bold ${Math.round(13 * s)}px Arial`, CYAN, cx - 24 * s, cy - 12 * s);
       } else if (id === "unicorn") {
         drawPolygon([[cx - 4 * s, cy - 18 * s], [cx + 4 * s, cy - 18 * s], [cx, cy - 36 * s]], GOLD);
         drawCircle(cx - 12 * s, cy - 8 * s, 8 * s, PINK);
@@ -533,7 +587,7 @@
     const spawnFX = (x, y, n, colors) => { for (let i = 0; i < n; i++) particles.push(new Particle(x, y, colors)); };
 
     // =========================================================================
-    // המפה המונפשת הזהה למקור (draw_animated_park_map)
+    // המפה המונפשת הזהה למקור
     // =========================================================================
     function drawAnimatedParkMap(t) {
       ctx.fillStyle = "#76c876";
@@ -620,15 +674,18 @@
     }
 
     // =========================================================================
-    // 6 משחקי המתקנים + חנות פרסים + יומן הישגים
+    // חנות פרסים (2 שורות של 5 פריטים) + יומן הישגים
     // =========================================================================
     class PrizeShop {
       constructor() {
         this.back = new Button3D(30, 22, 170, 48, "חזרה למפה", CORAL, CORAL_DARK, FONT_SM);
         this.fb = ""; this.fbCol = MINT_DARK; this.fbT = 0;
         this.cards = SHOP_ITEMS.map((it, i) => {
-          const x = 185 + (i % 3) * 290, y = 205 + Math.floor(i / 3) * 170;
-          return { it, r: { x, y, w: 250, h: 150 }, btn: new Button3D(x + 25, y + 100, 200, 38, `קנה (${it.price} ₪)`, MINT, MINT_DARK, FONT_SM) };
+          const col = i % 5;
+          const row = Math.floor(i / 5);
+          const x = 75 + col * 214;
+          const y = 235 + row * 225;
+          return { it, r: { x, y, w: 196, h: 195 }, btn: new Button3D(x + 18, y + 142, 160, 38, `קנה (${it.price} ₪)`, MINT, MINT_DARK, FONT_SM) };
         });
       }
       click(mx, my) {
@@ -639,7 +696,7 @@
             if (TRACKER.coins >= c.it.price) {
               TRACKER.coins -= c.it.price; TRACKER.owned.add(c.it.id); saveCloud();
               this.fb = `תתחדש! קנית ${c.it.name}!`; this.fbCol = MINT_DARK; this.fbT = 90;
-              spawnFX(c.r.x + 125, c.r.y + 75, 55, [GOLD, PINK, MINT, WHITE, CYAN]);
+              spawnFX(c.r.x + c.r.w / 2, c.r.y + 75, 55, [GOLD, PINK, MINT, WHITE, CYAN]);
             } else {
               this.fb = `חסרים לך עוד ${c.it.price - TRACKER.coins} ₪ כדי לקנות ${c.it.name}`;
               this.fbCol = CORAL_DARK; this.fbT = 85;
@@ -669,18 +726,18 @@
         const w = { x: WIDTH - 220, y: 22, w: 190, h: 48 };
         drawGlassCard(w, 245, GOLD); drawCoin(w.x + 164, w.y + 24, 14);
         drawText(`${TRACKER.coins} ₪`, FONT_MD, DARK_TEXT, w.x + 82, w.y + 24);
-        const shelf = { x: 185, y: 102, w: 830, h: 86 };
+        const shelf = { x: 75, y: 112, w: 1050, h: 92 };
         drawGlassCard(shelf, 235, GOLD);
-        drawText("מדף הפרסים שלי:", FONT_XS, "#5a6473", shelf.x + shelf.w - 78, shelf.y + 18);
-        if (TRACKER.owned.size === 0) drawText("עדיין ריק — שחק במתקנים, הרווח 3 ₪ על כל תשובה נכונה וקנה פרסים!", FONT_SM, "#6e7887", shelf.x + 415, shelf.y + 51);
-        else SHOP_ITEMS.filter(x => TRACKER.owned.has(x.id)).forEach((it, i) => drawPrizeIcon(it.id, shelf.x + 58 + i * 86, shelf.y + 51, 0.72));
+        drawText("מדף הפרסים שלי:", FONT_XS, "#5a6473", shelf.x + shelf.w - 78, shelf.y + 20);
+        if (TRACKER.owned.size === 0) drawText("עדיין ריק — שחק במתקנים, הרווח 3 ₪ על כל תשובה נכונה וקנה פרסים!", FONT_SM, "#6e7887", shelf.x + shelf.w / 2, shelf.y + 56);
+        else SHOP_ITEMS.filter(x => TRACKER.owned.has(x.id)).forEach((it, i) => drawPrizeIcon(it.id, shelf.x + 56 + i * 86, shelf.y + 54, 0.72));
         this.cards.forEach(c => {
           const owned = TRACKER.owned.has(c.it.id);
           drawGlassCard(c.r, 245, owned ? GOLD : WHITE);
-          drawPrizeIcon(c.it.id, c.r.x + 58, c.r.y + 52, 0.95);
-          drawText(c.it.name, FONT_MD, DARK_TEXT, c.r.x + 162, c.r.y + 38);
-          drawText(c.it.cat, FONT_XS, "#646e7d", c.r.x + 162, c.r.y + 64);
-          if (owned) { fillRoundRect(c.r.x + 25, c.r.y + 100, 200, 38, 12, GOLD); drawText("נרכש ✓", FONT_SM, DARK_TEXT, c.r.x + 125, c.r.y + 119); }
+          drawPrizeIcon(c.it.id, c.r.x + c.r.w / 2, c.r.y + 52, 0.9);
+          drawText(c.it.name, FONT_MD, DARK_TEXT, c.r.x + c.r.w / 2, c.r.y + 104);
+          drawText(c.it.cat, FONT_XS, "#646e7d", c.r.x + c.r.w / 2, c.r.y + 126);
+          if (owned) { fillRoundRect(c.r.x + 18, c.r.y + 142, 160, 38, 12, GOLD); drawText("נרכש ✓", FONT_SM, DARK_TEXT, c.r.x + c.r.w / 2, c.r.y + 161); }
           else c.btn.draw();
         });
         if (this.fbT > 0) {
@@ -780,7 +837,6 @@
       draw(t, mx, my) {
         ctx.fillStyle = "#54a0ff"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
         ctx.fillStyle = "#2ecc71"; ctx.fillRect(0, 320, WIDTH, HEIGHT - 320);
-        // 3 מסילות
         this.ends.forEach(([ex, ey]) => {
           drawLine(600, 680, 600, 505, "#4b4b4b", 34);
           drawLine(600, 505, ex, ey, "#4b4b4b", 26);
@@ -792,7 +848,6 @@
           drawText(["שמאלה", "ישר", "ימינה"][i], FONT_SM, "#5a6473", r.x + r.w / 2, r.y + 18);
           drawText(this.options[i], FONT_XL, DARK_TEXT, r.x + r.w / 2, r.y + r.h / 2 + 12);
         });
-        // עגלה
         let cx = 600, cy = 665 + Math.sin(t * 8) * 3, sc = 1;
         if (this.lane !== null && this.prog > 0) {
           if (this.prog <= 0.42) { const r = this.prog / 0.42; cy = 665 + (505 - 665) * r; sc = 1 - 0.22 * r; }
@@ -896,7 +951,6 @@
         if (this.phase === "CHOOSE") {
           const tr = { x: 460, y: 300, w: 620, h: 185 };
           drawGlassCard(tr, 215, GOLD);
-          // כיוון משמאל לימין כדי ש-25 ÷ 5 = ? לא יתהפך ל-5 ÷ 25
           drawText(`${this.total} ÷ ${this.cones} = ?`, FONT_LG, DARK_TEXT, tr.x + tr.w / 2, tr.y + 30, "ltr");
           const sp = Math.min(125, 520 / this.cones), sgx = tr.x + tr.w / 2 - ((this.cones - 1) * sp) / 2;
           for (let k = 0; k < this.cones; k++) {
@@ -1097,18 +1151,22 @@
       }
     }
 
-    // 5. מכוניות מתנגשות
+    // 5. מכוניות מתנגשות (עם מניעת חפיפה ואנימציית התנגשות בתשובה נכונה)
     class BumperGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time; this.spd = d.car_spd;
         this.gameOver = false; this.back = new Button3D(30, 22, 160, 48, "חזרה למפה", CORAL, CORAL_DARK, FONT_SM);
         this.arena = { x: 110, y: 145, w: 980, h: 520 };
-        this.fb = ""; this.fbCol = MINT_DARK; this.fbT = 0; this.newRound();
+        this.fb = ""; this.fbCol = MINT_DARK; this.fbT = 0;
+        this.crashing = false; this.crashTimer = 0; this.crashPair = [];
+        this.newRound();
       }
       newRound() {
         const [lo, hi] = getDiff().range;
         [this.a, this.b] = TRACKER.pickPair([Math.max(2, lo), hi], [Math.max(2, lo), hi]);
-        this.target = this.a * this.b; this.sel = []; this.crashing = false; this.timeLeft = this.maxTime;
+        this.target = this.a * this.b; this.sel = [];
+        this.crashing = false; this.crashTimer = 0; this.crashPair = [];
+        this.timeLeft = this.maxTime;
         const vals = [this.a, this.b];
         while (vals.length < 5) { const c = randInt(2, hi); if (vals.filter(x => x === c).length < 2) vals.push(c); }
         shuffle(vals);
@@ -1130,8 +1188,12 @@
             if (this.sel.length === 2) {
               const [c1, c2] = this.sel;
               if (c1.val * c2.val === this.target) {
-                TRACKER.record(this.a, this.b, true); spawnFX((c1.x + c2.x) / 2, (c1.y + c2.y) / 2, 65, [GOLD, CYAN, WHITE, MINT]);
-                this.fb = `בום מושלם! ${c1.val} × ${c2.val} = ${this.target} (+3 ₪)`; this.fbCol = MINT_DARK; this.fbT = 80; this.newRound();
+                TRACKER.record(this.a, this.b, true);
+                this.crashing = true;
+                this.crashTimer = 0;
+                this.crashPair = [c1, c2];
+                this.fb = `בום מושלם! ${c1.val} × ${c2.val} = ${this.target} (+3 ₪)`;
+                this.fbCol = MINT_DARK; this.fbT = 95;
               } else {
                 TRACKER.record(this.a, this.b, false); this.lives--; this.sel = [];
                 this.fb = this.lives <= 0 ? `נגמרו הלבבות! אפשר היה ${this.a} × ${this.b} = ${this.target}` : `אופס! ${c1.val} × ${c2.val} = ${c1.val * c2.val} — מחפשים ${this.target}`;
@@ -1145,7 +1207,7 @@
       }
       update(mx, my, dt) {
         this.back.update(mx, my);
-        if (!this.gameOver && this.maxTime !== null) {
+        if (!this.gameOver && !this.crashing && this.maxTime !== null) {
           this.timeLeft -= dt;
           if (this.timeLeft <= 0) {
             TRACKER.record(this.a, this.b, false); this.lives--;
@@ -1153,11 +1215,61 @@
             else { this.newRound(); this.fb = "נגמר הזמן! ירד לב אחד"; this.fbCol = CORAL_DARK; this.fbT = 80; }
           }
         }
+
+        // אנימציית התנגשות דרמטית כשמצליחים בשאלה
+        if (this.crashing && this.crashPair.length === 2) {
+          const [c1, c2] = this.crashPair;
+          const dx = c2.x - c1.x, dy = c2.y - c1.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const minDist = c1.r + c2.r;
+
+          if (this.crashTimer < 0.35 && dist > minDist) {
+            const pull = 12;
+            c1.x += (dx / dist) * pull;
+            c1.y += (dy / dist) * pull;
+            c2.x -= (dx / dist) * pull;
+            c2.y -= (dy / dist) * pull;
+          } else {
+            if (this.crashTimer === 0 || (this.crashTimer > 0 && !this.boomDone)) {
+              this.boomDone = true;
+              spawnFX((c1.x + c2.x) / 2, (c1.y + c2.y) / 2, 70, [GOLD, CYAN, WHITE, MINT, PINK]);
+            }
+          }
+          this.crashTimer += dt;
+          if (this.crashTimer >= 0.75) {
+            this.boomDone = false;
+            this.newRound();
+          }
+          return;
+        }
+
+        // תנועה רגילה + התנגשות עם הקירות
         this.cars.forEach(c => {
           c.x += c.vx; c.y += c.vy;
-          if (c.x - c.r < this.arena.x + 16 || c.x + c.r > this.arena.x + this.arena.w - 16) c.vx *= -1;
-          if (c.y - c.r < this.arena.y + 16 || c.y + c.r > this.arena.y + this.arena.h - 16) c.vy *= -1;
+          if (c.x - c.r < this.arena.x + 16) { c.x = this.arena.x + 16 + c.r; c.vx = Math.abs(c.vx); }
+          if (c.x + c.r > this.arena.x + this.arena.w - 16) { c.x = this.arena.x + this.arena.w - 16 - c.r; c.vx = -Math.abs(c.vx); }
+          if (c.y - c.r < this.arena.y + 16) { c.y = this.arena.y + 16 + c.r; c.vy = Math.abs(c.vy); }
+          if (c.y + c.r > this.arena.y + this.arena.h - 16) { c.y = this.arena.y + this.arena.h - 16 - c.r; c.vy = -Math.abs(c.vy); }
         });
+
+        // מניעת חפיפה (התנגשות אלסטית) בין המכוניות
+        for (let i = 0; i < this.cars.length; i++) {
+          for (let j = i + 1; j < this.cars.length; j++) {
+            const c1 = this.cars[i], c2 = this.cars[j];
+            const dx = c2.x - c1.x, dy = c2.y - c1.y;
+            const dist = Math.hypot(dx, dy) || 0.001;
+            const minDist = c1.r + c2.r + 2;
+            if (dist < minDist) {
+              const nx = dx / dist, ny = dy / dist;
+              const overlap = (minDist - dist) / 2;
+              c1.x -= nx * overlap; c1.y -= ny * overlap;
+              c2.x += nx * overlap; c2.y += ny * overlap;
+              const tvx = c1.vx, tvy = c1.vy;
+              c1.vx = c2.vx; c1.vy = c2.vy;
+              c2.vx = tvx; c2.vy = tvy;
+            }
+          }
+        }
       }
       draw(t) {
         ctx.fillStyle = "#161c30"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -1267,7 +1379,7 @@
     }
 
     // =========================================================================
-    // מנהל המשחק הראשי (לולאת 60FPS זהה למקור)
+    // מנהל המשחק הראשי
     // =========================================================================
     const attractions = [
       { id: "coaster",  name: "רכבת ההרים",    sub: "ניווט מסילות",         pos: [260, 270], color: BLUE_BTN,  create: () => new CoasterGame() },
