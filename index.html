@@ -593,7 +593,6 @@
     // המפה המונפשת המשודרגת — פארק שעשועים עשיר ותלת-ממדי
     // =========================================================================
     function drawAnimatedParkMap(t) {
-      // 1. רקע מדשאות עם עומק, גבעות ותאורה
       const grassGrad = ctx.createRadialGradient(600, 400, 80, 600, 400, 760);
       grassGrad.addColorStop(0, "#85dc6e");
       grassGrad.addColorStop(0.6, "#58b651");
@@ -601,11 +600,9 @@
       ctx.fillStyle = grassGrad;
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      // גבעות רכות ברקע העליון
       drawEllipse(220, 120, 340, 120, "rgba(105, 198, 92, 0.55)");
       drawEllipse(980, 110, 360, 130, "rgba(95, 190, 85, 0.55)");
 
-      // אגם קטן ומנצנץ בצד שמאל למעלה
       ctx.save();
       drawEllipse(115, 290, 95, 52, "#38b6ff", "#dff4ff", 4);
       drawEllipse(115, 290, 78, 38, "rgba(140, 225, 255, 0.45)");
@@ -615,7 +612,6 @@
       }
       ctx.restore();
 
-      // 2. שבילי אבן רחבים עם שוליים
       const drawPathSeg = (x1, y1, x2, y2, w) => {
         drawLine(x1, y1, x2, y2, "#c6ab7a", w + 10);
         drawLine(x1, y1, x2, y2, "#f0dfbc", w);
@@ -627,19 +623,16 @@
       drawPathSeg(600, 285, 600, 595, 58);
       drawPathSeg(940, 285, 940, 565, 54);
 
-      // כיכר מרכזית מרוצפת
       drawCircle(600, 420, 118, "#c6ab7a");
       drawCircle(600, 420, 110, "#f2e2c0");
       drawCircle(600, 420, 82, "rgba(255,255,255,0.35)", "#d8c092", 3);
 
-      // פנסי רחוב עדינים לאורך השבילים
       [[415, 245], [785, 245], [415, 525], [785, 525]].forEach(([lx, ly]) => {
         drawLine(lx, ly + 18, lx, ly - 16, "#3b4252", 5);
         drawCircle(lx, ly - 18, 9, "rgba(255, 240, 150, 0.35)");
         drawCircle(lx, ly - 18, 5.5, "#fff8b8", "#f1c40f", 1.5);
       });
 
-      // ערוגות פרחים צבעוניות
       [[160, 420], [1040, 420], [430, 145], [770, 145], [430, 665], [770, 665]].forEach(([fx, fy]) => {
         drawEllipse(fx, fy + 4, 28, 12, "rgba(0,0,0,0.14)");
         drawEllipse(fx, fy, 26, 11, "#2f8a36");
@@ -648,7 +641,6 @@
         });
       });
 
-      // עצים תלת-ממדיים עם גזע, צל ועלים מדורגים
       const drawTree = (tx, ty, sc = 1) => {
         ctx.save();
         ctx.translate(tx, ty);
@@ -1558,21 +1550,34 @@
       }
     }
 
-    // 4. הגלגל הענק
+    // 4. הגלגל הענק — משודרג עם קרונית תרגיל פעילה, תאורת קרנבל ואנימציית סיבוב
     class FerrisGame {
       constructor() {
-        const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time;
-        this.gameOver = false; this.back = new Button3D(30, 22, 160, 48, "חזרה למפה", CORAL, CORAL_DARK, FONT_SM);
-        this.tBtn = new Button3D(WIDTH / 2 + 30, 520, 220, 82, "נכון!", MINT, MINT_DARK, FONT_LG);
-        this.fBtn = new Button3D(WIDTH / 2 - 250, 520, 220, 82, "לא נכון!", CORAL, CORAL_DARK, FONT_LG);
-        this.fb = ""; this.fbCol = MINT_DARK; this.fbT = 0; this.newQ();
+        const d = getDiff();
+        this.maxLives = this.lives = d.lives;
+        this.maxTime = this.timeLeft = d.time;
+        this.gameOver = false;
+        this.back = new Button3D(30, 22, 160, 48, "חזרה למפה", CORAL, CORAL_DARK, FONT_SM);
+        this.tBtn = new Button3D(WIDTH / 2 + 170, 560, 200, 74, "✓  נכון!", MINT, MINT_DARK, FONT_LG);
+        this.fBtn = new Button3D(WIDTH / 2 - 370, 560, 200, 74, "✕  לא נכון!", CORAL, CORAL_DARK, FONT_LG);
+        this.fb = ""; this.fbCol = MINT_DARK; this.fbT = 0;
+        this.angle = 0;
+        this.spinBoost = 0;
+        this.shake = 0;
+        this.flashColor = null;
+        this.flashT = 0;
+        this.newQ();
       }
       newQ() {
-        [this.a, this.b] = TRACKER.pickPair(); this.real = this.a * this.b;
+        [this.a, this.b] = TRACKER.pickPair();
+        this.real = this.a * this.b;
         this.isTrue = Math.random() < 0.5;
         this.shown = this.isTrue ? this.real : Math.max(1, this.real + randChoice([-6,-4,-3,-2,-1,1,2,3,4,6]));
         if (!this.isTrue && this.shown === this.real) this.shown += 2;
-        this.mode = "DECIDE"; this.fixBtns = []; this.timeLeft = this.maxTime;
+        this.mode = "DECIDE";
+        this.fixBtns = [];
+        this.timeLeft = this.maxTime;
+        this.spinBoost = 0.22;
       }
       click(mx, my) {
         if (this.back.hit(mx, my)) return "MAP";
@@ -1581,28 +1586,59 @@
           const decide = (choice) => {
             if (choice && this.isTrue) {
               TRACKER.record(this.a, this.b, true);
-              this.fb = `בול! ${this.a} × ${this.b} = ${this.real} (+3 ₪)`; this.fbCol = MINT_DARK; this.fbT = 75; this.newQ();
+              this.fb = `בול! ${this.a} × ${this.b} = ${this.real} (+3 ₪)`;
+              this.fbCol = MINT_DARK; this.fbT = 80;
+              this.flashColor = MINT; this.flashT = 0.55;
+              spawnFX(WIDTH / 2, 470, 55, [GOLD, MINT, WHITE, CYAN]);
+              this.newQ();
             } else if (!choice && !this.isTrue) {
-              const wr = new Set(); while (wr.size < 3) { const w = this.real + randChoice([-8,-6,-4,-3,-2,-1,1,2,3,4,6,8]); if (w > 0 && w !== this.real) wr.add(w); }
-              this.fixBtns = shuffle([this.real, ...wr]).map((v, i) => ({ v, btn: new Button3D(230 + i * 195, 535, 155, 76, String(v), BLUE_BTN, BLUE_BTN_DARK, FONT_XL) }));
-              this.mode = "FIX"; this.fb = "יפה שזיהית שזה לא נכון! בחר את התשובה הנכונה:"; this.fbCol = BLUE_BTN_DARK; this.fbT = 120;
+              const wr = new Set();
+              while (wr.size < 3) {
+                const w = this.real + randChoice([-8,-6,-4,-3,-2,-1,1,2,3,4,6,8]);
+                if (w > 0 && w !== this.real) wr.add(w);
+              }
+              this.fixBtns = shuffle([this.real, ...wr]).map((v, i) => ({
+                v,
+                btn: new Button3D(WIDTH / 2 - 330 + i * 170, 575, 145, 72, String(v), BLUE_BTN, BLUE_BTN_DARK, FONT_XL)
+              }));
+              this.mode = "FIX";
+              this.fb = "יפה שזיהית שזה לא נכון! בחר את הקרונית עם התשובה הנכונה:";
+              this.fbCol = BLUE_BTN_DARK; this.fbT = 150;
+              this.flashColor = GOLD; this.flashT = 0.35;
             } else {
-              TRACKER.record(this.a, this.b, false); this.lives--;
-              this.fb = this.lives <= 0 ? `נגמרו הלבבות! הנכון הוא ${this.a} × ${this.b} = ${this.real}` : `אופס! ${this.a} × ${this.b} = ${this.real}`;
-              if (this.lives <= 0) this.gameOver = true; this.fbCol = CORAL_DARK; this.fbT = 85;
+              TRACKER.record(this.a, this.b, false);
+              this.lives--;
+              this.shake = 14;
+              this.flashColor = CORAL; this.flashT = 0.45;
+              this.fb = this.lives <= 0
+                ? `נגמרו הלבבות! הנכון הוא ${this.a} × ${this.b} = ${this.real}`
+                : `אופס! ${this.a} × ${this.b} = ${this.real} — נסה שוב`;
+              if (this.lives <= 0) this.gameOver = true;
+              this.fbCol = CORAL_DARK; this.fbT = 90;
             }
           };
-          if (this.tBtn.hit(mx, my)) decide(true); else if (this.fBtn.hit(mx, my)) decide(false);
+          if (this.tBtn.hit(mx, my)) decide(true);
+          else if (this.fBtn.hit(mx, my)) decide(false);
         } else {
           for (const f of this.fixBtns) {
             if (f.btn.hit(mx, my)) {
               if (f.v === this.real) {
                 TRACKER.record(this.a, this.b, true);
-                this.fb = `מעולה! תיקנת נכון: ${this.a} × ${this.b} = ${this.real} (+3 ₪)`; this.fbCol = MINT_DARK; this.fbT = 75; this.newQ();
+                this.fb = `מעולה! תיקנת נכון: ${this.a} × ${this.b} = ${this.real} (+3 ₪)`;
+                this.fbCol = MINT_DARK; this.fbT = 80;
+                this.flashColor = MINT; this.flashT = 0.55;
+                spawnFX(WIDTH / 2, 470, 65, [GOLD, MINT, WHITE, PINK]);
+                this.newQ();
               } else {
-                TRACKER.record(this.a, this.b, false); this.lives--;
-                this.fb = this.lives <= 0 ? `נגמרו הלבבות! התשובה הנכונה היא ${this.real}` : `לא מדויק! נסה שוב — כמה זה ${this.a} × ${this.b}?`;
-                if (this.lives <= 0) this.gameOver = true; this.fbCol = CORAL_DARK; this.fbT = 80;
+                TRACKER.record(this.a, this.b, false);
+                this.lives--;
+                this.shake = 14;
+                this.flashColor = CORAL; this.flashT = 0.45;
+                this.fb = this.lives <= 0
+                  ? `נגמרו הלבבות! התשובה הנכונה היא ${this.real}`
+                  : `לא מדויק! נסה שוב — כמה זה ${this.a} × ${this.b}?`;
+                if (this.lives <= 0) this.gameOver = true;
+                this.fbCol = CORAL_DARK; this.fbT = 80;
               }
             }
           }
@@ -1611,40 +1647,123 @@
       }
       update(mx, my, dt) {
         this.back.update(mx, my);
+        if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 38);
+        if (this.flashT > 0) this.flashT = Math.max(0, this.flashT - dt);
+        this.angle += (0.28 + this.spinBoost * 3.5) * dt;
+        this.spinBoost = Math.max(0, this.spinBoost - dt * 0.65);
+
         if (!this.gameOver && this.maxTime !== null) {
           this.timeLeft -= dt;
           if (this.timeLeft <= 0) {
-            TRACKER.record(this.a, this.b, false); this.lives--;
-            if (this.lives <= 0) { this.gameOver = true; this.fb = `נגמר הזמן והלבבות! התשובה היא ${this.real}`; this.fbCol = CORAL_DARK; }
-            else { this.newQ(); this.fb = "נגמר הזמן! ירד לב אחד"; this.fbCol = CORAL_DARK; this.fbT = 80; }
+            TRACKER.record(this.a, this.b, false);
+            this.lives--;
+            this.shake = 12;
+            if (this.lives <= 0) {
+              this.gameOver = true;
+              this.fb = `נגמר הזמן והלבבות! התשובה היא ${this.real}`;
+              this.fbCol = CORAL_DARK;
+            } else {
+              this.newQ();
+              this.fb = "נגמר הזמן! ירד לב אחד";
+              this.fbCol = CORAL_DARK; this.fbT = 80;
+            }
           }
         }
-        if (this.mode === "DECIDE") { this.tBtn.update(mx, my); this.fBtn.update(mx, my); }
-        else this.fixBtns.forEach(f => f.btn.update(mx, my));
+        if (this.mode === "DECIDE") {
+          this.tBtn.update(mx, my);
+          this.fBtn.update(mx, my);
+        } else {
+          this.fixBtns.forEach(f => f.btn.update(mx, my));
+        }
       }
       draw(t) {
-        ctx.fillStyle = "#2980b9"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-        drawCircle(WIDTH / 2, 340, 260, null, "rgba(255,255,255,0.25)", 14);
-        for (let k = 0; k < 10; k++) {
-          const ang = t * 0.4 + k * (Math.PI / 5);
-          drawLine(WIDTH / 2, 340, WIDTH / 2 + Math.cos(ang) * 260, 340 + Math.sin(ang) * 260, "rgba(255,255,255,0.25)", 4);
+        ctx.save();
+        if (this.shake > 0) {
+          ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
         }
-        this.back.draw(); drawHUD(this.lives, this.maxLives, TRACKER.current_streak, this.timeLeft, this.maxTime);
-        drawGlassCard({ x: 300, y: 160, w: 600, h: 240 }, 240, GOLD);
+
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+        skyGrad.addColorStop(0, "#141e46");
+        skyGrad.addColorStop(0.55, "#3a2b7c");
+        skyGrad.addColorStop(1, "#ff7e67");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+        for (let i = 0; i < 28; i++) {
+          const sx = (i * 173) % WIDTH;
+          const sy = (i * 89) % 340;
+          const alpha = 0.35 + 0.55 * Math.sin(t * 2.5 + i);
+          drawCircle(sx, sy, (i % 3 === 0 ? 2.6 : 1.6), `rgba(255,255,220,${alpha})`);
+        }
+
+        ctx.fillStyle = "#1b2038";
+        ctx.fillRect(0, 525, WIDTH, HEIGHT - 525);
+        drawLine(0, 525, WIDTH, 525, "#ffd32a", 4);
+
+        const fx = WIDTH / 2, fy = 315, R = 212;
+
+        drawLine(fx, fy, fx - 175, 560, "#2f3640", 28);
+        drawLine(fx, fy, fx - 175, 560, "#a4b0be", 12);
+        drawLine(fx, fy, fx + 175, 560, "#2f3640", 28);
+        drawLine(fx, fy, fx + 175, 560, "#a4b0be", 12);
+        drawLine(fx - 125, 480, fx + 125, 480, "#747d8c", 10);
+
+        const glow = ctx.createRadialGradient(fx, fy, 40, fx, fy, R + 70);
+        glow.addColorStop(0, this.flashT > 0 ? this.flashColor : "rgba(255, 211, 42, 0.25)");
+        glow.addColorStop(1, "rgba(255, 211, 42, 0)");
+        drawCircle(fx, fy, R + 70, glow);
+
+        drawCircle(fx, fy, R, null, "#2c2c54", 18);
+        drawCircle(fx, fy, R, null, "#f7f1e3", 6);
+        drawCircle(fx, fy, R - 46, null, "rgba(255,255,255,0.45)", 4);
+
+        const gondolaColors = ["#ff6b81", "#70a1ff", "#2ed573", "#ffa502", "#eccc68", "#9b59b6", "#00d2d3", "#ff76a5"];
+        for (let k = 0; k < 8; k++) {
+          const ang = this.angle + k * (Math.PI / 4);
+          const gx = fx + Math.cos(ang) * R;
+          const gy = fy + Math.sin(ang) * R;
+          drawLine(fx, fy, gx, gy, "rgba(255,255,255,0.55)", 3.5);
+
+          const lit = (k + Math.floor(t * 5)) % 2 === 0;
+          drawCircle(gx, gy, 7.5, lit ? "#fff200" : "#ff9f43", WHITE, 1.5);
+
+          const col = gondolaColors[k % gondolaColors.length];
+          fillRoundRect(gx - 22, gy + 4, 44, 30, 10, col, WHITE, 2);
+          drawPolygon([[gx - 25, gy + 4], [gx + 25, gy + 4], [gx, gy - 10]], "#fff3a1", "#b76d13", 1.5);
+          drawCircle(gx - 8, gy + 18, 4, "#fff");
+          drawCircle(gx + 8, gy + 18, 4, "#fff");
+        }
+
+        drawCircle(fx, fy, 92, "#192a56", GOLD, 7);
+        drawCircle(fx, fy, 80, "#273c75", "rgba(255,255,255,0.3)", 3);
+        drawText("התרגיל:", FONT_SM, "#ffd32a", fx, fy - 42);
+        drawText(`${this.a} × ${this.b}`, FONT_XL, WHITE, fx, fy - 2, "ltr");
+        drawText("= ?", FONT_MD, "#7bed9f", fx, fy + 40, "ltr");
+
+        const plateW = 240, plateH = 98;
+        const plateX = fx - plateW / 2, plateY = 472;
+        fillRoundRect(plateX - 6, plateY - 6, plateW + 12, plateH + 12, 24, this.mode === "DECIDE" ? GOLD : CYAN);
+        fillRoundRect(plateX, plateY, plateW, plateH, 20, "#fffef8", DARK_TEXT, 3);
+        drawText("התשובה בקרונית:", FONT_SM, "#576574", fx, plateY + 24);
+        drawText(this.mode === "DECIDE" ? `= ${this.shown}` : "= ?", FONT_XL, this.mode === "DECIDE" ? PURPLE_DARK : CORAL_DARK, fx, plateY + 62, "ltr");
+
+        this.back.draw();
+        drawHUD(this.lives, this.maxLives, TRACKER.current_streak, this.timeLeft, this.maxTime);
+
         if (this.mode === "DECIDE") {
-          drawText("הגלגל הענק: נכון או לא נכון?", FONT_LG, BLUE_BTN_DARK, WIDTH / 2, 210);
-          drawText(`${this.a} × ${this.b} = ${this.shown}`, FONT_XL, DARK_TEXT, WIDTH / 2, 300, "ltr");
-          this.tBtn.draw(); this.fBtn.draw();
+          this.tBtn.draw();
+          this.fBtn.draw();
         } else {
-          drawText("תקן את התרגיל! מה התוצאה הנכונה?", FONT_LG, CORAL_DARK, WIDTH / 2, 210);
-          drawText(`${this.a} × ${this.b} = ?`, FONT_XL, DARK_TEXT, WIDTH / 2, 300, "ltr");
           this.fixBtns.forEach(f => f.btn.draw());
         }
+
         if (this.fbT > 0 || this.gameOver) {
           if (!this.gameOver) this.fbT--;
-          drawGlassCard({ x: WIDTH / 2 - 330, y: HEIGHT - 72, w: 660, h: 50 }, 245, this.fbCol);
-          drawText(this.fb, FONT_MD, this.fbCol, WIDTH / 2, HEIGHT - 47);
+          drawGlassCard({ x: WIDTH / 2 - 330, y: HEIGHT - 66, w: 660, h: 48 }, 245, this.fbCol);
+          drawText(this.fb, FONT_MD, this.fbCol, WIDTH / 2, HEIGHT - 42);
         }
+
+        ctx.restore();
       }
     }
 
