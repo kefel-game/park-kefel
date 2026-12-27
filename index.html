@@ -106,11 +106,12 @@
 <body>
 
   <div id="top-controls">
-    <span class="mini-btn hidden" id="user-badge">אורח</span>
-    <button class="mini-btn hidden" id="logout-btn">יציאה</button>
+    <span class="mini-btn" id="user-badge">אורח</span>
+    <button class="mini-btn" id="logout-btn">התחבר / החלף משתמש</button>
   </div>
 
-  <div id="auth-overlay">
+  <!-- מוסתר כברירת מחדל כדי להיכנס ישר למשחק -->
+  <div id="auth-overlay" class="hidden">
     <div class="auth-card">
       <h1>🎡 מולטי-לנד: פארק הכפל</h1>
       <p>בחר שם משתמש וסיסמה כדי לשמור מטבעות, פרסים והתקדמות!</p>
@@ -120,7 +121,7 @@
         <button class="btn btn-blue" id="login-btn">התחבר</button>
         <button class="btn btn-mint" id="register-btn">הרשמה חדשה</button>
       </div>
-      <button class="btn btn-orange" id="guest-btn">כניסה כאורח (משחק מיידי)</button>
+      <button class="btn btn-orange" id="guest-btn">המשך כאורח (סגור חלון)</button>
       <div id="auth-msg"></div>
     </div>
   </div>
@@ -148,7 +149,6 @@
     const auth = getAuth(fbApp);
     const db = getFirestore(fbApp);
 
-    // המרת שם משתמש למייל פיקטיבי תקני כדי ש-Firebase יקבל אותו בעקביות
     function usernameToFakeEmail(rawUsername) {
       const clean = rawUsername.trim().toLowerCase().replace(/[^a-z0-9@._-]/g, "");
       if (!clean) return "";
@@ -157,7 +157,7 @@
     }
 
     // =========================================================================
-    // קבועים וצבעים זהים למקור ה-Pygame
+    // קבועים וצבעים
     // =========================================================================
     const WIDTH = 1200, HEIGHT = 760;
     const canvas = document.getElementById("game");
@@ -204,10 +204,10 @@
     const pointInRect = (px, py, r) => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h;
 
     // =========================================================================
-    // מעקב התקדמות + סנכרון Firebase
+    // מעקב התקדמות + סנכרון Firebase (ברירת מחדל: אורח פעיל)
     // =========================================================================
     let currentUser = null;
-    let isGuest = sessionStorage.getItem("playerMode") === "guest";
+    let isGuest = true;
 
     class ProgressTracker {
       constructor() { this.reset(); }
@@ -291,16 +291,10 @@
     const userBadge = document.getElementById("user-badge");
     const logoutBtn = document.getElementById("logout-btn");
 
-    function enterGame(label) {
+    function enterGame(label, isLoggedIn = false) {
       authOverlay.classList.add("hidden");
       userBadge.textContent = label;
-      userBadge.classList.remove("hidden");
-      logoutBtn.classList.remove("hidden");
-    }
-
-    // אם המשתמש כבר נכנס כאורח באותו סשן, דלג ישירות למפה
-    if (isGuest) {
-      enterGame("אורח");
+      logoutBtn.textContent = isLoggedIn ? "יציאה" : "התחבר / הרשם";
     }
 
     document.getElementById("login-btn").onclick = async () => {
@@ -314,7 +308,7 @@
         const cred = await signInWithEmailAndPassword(auth, fakeEmail, pass);
         currentUser = cred.user;
         await loadCloud(currentUser.uid);
-        enterGame(currentUser.email.split("@")[0]);
+        enterGame(currentUser.email.split("@")[0], true);
       } catch (e) {
         console.error(e);
         authMsg.textContent = "שגיאה בהתחברות: בדוק שם משתמש וסיסמה";
@@ -335,7 +329,7 @@
         currentUser = cred.user;
         TRACKER.reset();
         await saveCloud();
-        enterGame(currentUser.email.split("@")[0]);
+        enterGame(currentUser.email.split("@")[0], true);
       } catch (e) {
         console.error(e);
         if (e.code === "auth/email-already-in-use") authMsg.textContent = "שם המשתמש הזה כבר תפוס, בחר שם אחר";
@@ -346,24 +340,23 @@
 
     document.getElementById("guest-btn").onclick = () => {
       isGuest = true;
-      currentUser = null;
       sessionStorage.setItem("playerMode", "guest");
-      TRACKER.reset();
-      enterGame("אורח");
+      authOverlay.classList.add("hidden");
     };
 
     logoutBtn.onclick = async () => {
-      try {
-        if (!isGuest && auth.currentUser) await signOut(auth);
-      } catch (e) { console.error(e); }
-      isGuest = false;
-      currentUser = null;
-      sessionStorage.removeItem("playerMode");
-      TRACKER.reset();
-      state = "MAP"; activeGame = null;
-      userBadge.classList.add("hidden"); logoutBtn.classList.add("hidden");
-      authOverlay.classList.remove("hidden");
-      authMsg.textContent = "";
+      if (!isGuest && auth.currentUser) {
+        try { await signOut(auth); } catch (e) { console.error(e); }
+        isGuest = true;
+        currentUser = null;
+        sessionStorage.setItem("playerMode", "guest");
+        TRACKER.reset();
+        state = "MAP"; activeGame = null;
+        enterGame("אורח", false);
+      } else {
+        authMsg.textContent = "";
+        authOverlay.classList.remove("hidden");
+      }
     };
 
     onAuthStateChanged(auth, async (u) => {
@@ -372,15 +365,16 @@
         sessionStorage.removeItem("playerMode");
         currentUser = u;
         await loadCloud(u.uid);
-        enterGame(u.email.split("@")[0]);
-      } else if (sessionStorage.getItem("playerMode") === "guest") {
+        enterGame(u.email.split("@")[0], true);
+      } else {
         isGuest = true;
-        enterGame("אורח");
+        currentUser = null;
+        enterGame("אורח", false);
       }
     });
 
     // =========================================================================
-    // כלי ציור (זהה למקור ה-Pygame)
+    // כלי ציור
     // =========================================================================
     function roundRectPath(x, y, w, h, r) {
       r = Math.min(r, w / 2, h / 2);
@@ -496,7 +490,6 @@
         drawCircle(cx + 6 * s, cy - 11 * s, 2.5 * s, DARK_TEXT);
         drawCircle(cx, cy - 3 * s, 3 * s, DARK_TEXT);
       } else if (id === "squishy") {
-        // סקוושי מנצנץ בגווני פסטל ורוד-סגול
         drawEllipse(cx, cy + 6 * s, 22 * s, 18 * s, "#ff9ff3", "#f368e0", 2);
         drawCircle(cx - 14 * s, cy - 10 * s, 8 * s, "#ff9ff3", "#f368e0", 2);
         drawCircle(cx + 14 * s, cy - 10 * s, 8 * s, "#ff9ff3", "#f368e0", 2);
@@ -506,7 +499,6 @@
         drawEllipse(cx + 12 * s, cy + 8 * s, 4 * s, 2.5 * s, "#ff6b81");
         ctx.beginPath(); ctx.arc(cx, cy + 8 * s, 4 * s, 0.1, Math.PI - 0.1);
         ctx.lineWidth = 2; ctx.strokeStyle = DARK_TEXT; ctx.stroke();
-        // נצנצים מוזהבים מסביב
         drawText("✨", `bold ${Math.round(16 * s)}px Arial`, GOLD, cx + 22 * s, cy - 16 * s);
         drawText("✦", `bold ${Math.round(13 * s)}px Arial`, CYAN, cx - 24 * s, cy - 12 * s);
       } else if (id === "unicorn") {
@@ -587,7 +579,7 @@
     const spawnFX = (x, y, n, colors) => { for (let i = 0; i < n; i++) particles.push(new Particle(x, y, colors)); };
 
     // =========================================================================
-    // המפה המונפשת הזהה למקור
+    // המפה המונפשת
     // =========================================================================
     function drawAnimatedParkMap(t) {
       ctx.fillStyle = "#76c876";
@@ -606,12 +598,10 @@
         drawCircle(tx - 10, ty - 10, 16, "#82d773");
       });
 
-      // רכבת הרים
       ctx.beginPath(); ctx.arc(260, 230, 88, Math.PI, 0); ctx.lineWidth = 10; ctx.strokeStyle = CORAL; ctx.stroke();
       ctx.beginPath(); ctx.arc(260, 230, 76, Math.PI, 0); ctx.lineWidth = 6; ctx.strokeStyle = BLUE_BTN; ctx.stroke();
       drawCircle(260 + Math.cos(t * 2.2) * 80, 230 - Math.abs(Math.sin(t * 2.2)) * 55, 10, GOLD);
 
-      // גלגל ענק
       const fx = 940, fy = 220;
       drawLine(fx, fy, fx - 45, fy + 80, WHITE, 8);
       drawLine(fx, fy, fx + 45, fy + 80, WHITE, 8);
@@ -623,24 +613,20 @@
         drawCircle(gx, gy, 11, k % 2 === 0 ? GOLD : PINK);
       }
 
-      // מכוניות מתנגשות
       fillRoundRect(515, 320, 170, 100, 24, "#2c3a56", Math.floor(t * 3) % 2 === 0 ? CYAN : PINK, 4);
       [CORAL, BLUE_BTN, GOLD].forEach((col, idx) => {
         drawCircle(600 + Math.sin(t * 2.5 + idx * 2.1) * 45, 370 + Math.cos(t * 2.1 + idx * 1.7) * 20, 13, col);
       });
 
-      // דוכן גלידה
       fillRoundRect(200, 485, 120, 75, 12, WHITE);
       fillRoundRect(190, 470, 140, 26, 10, PINK);
       drawCircle(260, 456, 20, PINK);
       drawCircle(260, 434, 13, GOLD);
 
-      // קליעת טבעות
       fillRoundRect(535, 515, 130, 70, 10, "#b97d48");
       [CORAL, BLUE_BTN, MINT].forEach((col, i) => fillRoundRect(552 + i * 38, 495, 20, 38, 6, col));
       drawEllipse(600, 490 + Math.sin(t * 4) * 6, 18, 7, null, GOLD, 4);
 
-      // דוכן בלונים
       fillRoundRect(880, 485, 120, 75, 12, PURPLE);
       [CORAL, GOLD, CYAN, PINK].forEach((col, i) => {
         const bx = 900 + i * 26, by = 468 + Math.sin(t * 3 + i) * 7;
@@ -674,7 +660,7 @@
     }
 
     // =========================================================================
-    // חנות פרסים (2 שורות של 5 פריטים) + יומן הישגים
+    // חנות פרסים + יומן הישגים
     // =========================================================================
     class PrizeShop {
       constructor() {
@@ -1151,7 +1137,7 @@
       }
     }
 
-    // 5. מכוניות מתנגשות (עם מניעת חפיפה ואנימציית התנגשות בתשובה נכונה)
+    // 5. מכוניות מתנגשות
     class BumperGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time; this.spd = d.car_spd;
@@ -1216,7 +1202,6 @@
           }
         }
 
-        // אנימציית התנגשות דרמטית כשמצליחים בשאלה
         if (this.crashing && this.crashPair.length === 2) {
           const [c1, c2] = this.crashPair;
           const dx = c2.x - c1.x, dy = c2.y - c1.y;
@@ -1230,7 +1215,7 @@
             c2.x -= (dx / dist) * pull;
             c2.y -= (dy / dist) * pull;
           } else {
-            if (this.crashTimer === 0 || (this.crashTimer > 0 && !this.boomDone)) {
+            if (!this.boomDone) {
               this.boomDone = true;
               spawnFX((c1.x + c2.x) / 2, (c1.y + c2.y) / 2, 70, [GOLD, CYAN, WHITE, MINT, PINK]);
             }
@@ -1243,7 +1228,6 @@
           return;
         }
 
-        // תנועה רגילה + התנגשות עם הקירות
         this.cars.forEach(c => {
           c.x += c.vx; c.y += c.vy;
           if (c.x - c.r < this.arena.x + 16) { c.x = this.arena.x + 16 + c.r; c.vx = Math.abs(c.vx); }
@@ -1252,7 +1236,6 @@
           if (c.y + c.r > this.arena.y + this.arena.h - 16) { c.y = this.arena.y + this.arena.h - 16 - c.r; c.vy = -Math.abs(c.vy); }
         });
 
-        // מניעת חפיפה (התנגשות אלסטית) בין המכוניות
         for (let i = 0; i < this.cars.length; i++) {
           for (let j = i + 1; j < this.cars.length; j++) {
             const c1 = this.cars[i], c2 = this.cars[j];
