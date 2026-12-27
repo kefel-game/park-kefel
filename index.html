@@ -646,90 +646,158 @@
       });
     }
 
+    // דמויות משודרגות עם קווי מתאר טבעיים (bezierCurveTo)
     function drawCartoonPerson(cx, cy, preset, happy, t = 0) {
       const { skin, hair, shirt, style } = preset;
       ctx.save();
       ctx.translate(cx, cy);
 
-      drawEllipse(0, 125, 85, 22, "rgba(0,0,0,0.18)");
+      drawEllipse(0, 128, 76, 18, "rgba(0,0,0,0.16)");
 
       if (style === "long") {
-        drawEllipse(0, -18, 68, 92, hair);
-        drawEllipse(-24, -10, 18, 62, "rgba(255,255,255,0.08)");
+        ctx.beginPath();
+        ctx.moveTo(-58, -55);
+        ctx.bezierCurveTo(-78, -20, -76, 55, -52, 92);
+        ctx.lineTo(52, 92);
+        ctx.bezierCurveTo(76, 55, 78, -20, 58, -55);
+        ctx.closePath();
+        ctx.fillStyle = hair;
+        ctx.fill();
       } else if (style === "bob") {
-        drawEllipse(0, -40, 66, 68, hair);
+        ctx.beginPath();
+        ctx.moveTo(-56, -55);
+        ctx.bezierCurveTo(-72, -10, -68, 25, -48, 36);
+        ctx.lineTo(48, 36);
+        ctx.bezierCurveTo(68, 25, 72, -10, 56, -55);
+        ctx.closePath();
+        ctx.fillStyle = hair;
+        ctx.fill();
       } else if (style === "curly") {
-        [[-48,-88],[-26,-110],[0,-116],[26,-110],[48,-88],[-54,-62],[54,-62],[-46,-35],[46,-35]].forEach(([ox, oy]) => {
-          drawCircle(ox, oy, 26, hair);
-          drawCircle(ox - 5, oy - 6, 8, "rgba(255,255,255,0.07)");
+        [[-46,-78],[-24,-102],[0,-108],[24,-102],[46,-78],[-54,-52],[54,-52],[-48,-26],[48,-26]].forEach(([ox, oy]) => {
+          drawCircle(ox, oy, 22, hair);
+          drawCircle(ox - 5, oy - 5, 7, "rgba(255,255,255,0.08)");
         });
       }
 
-      const shirtGrad = ctx.createLinearGradient(-70, 20, 70, 160);
+      const shirtGrad = ctx.createLinearGradient(-75, 25, 75, 130);
       shirtGrad.addColorStop(0, shirt);
       shirtGrad.addColorStop(1, "rgba(0,0,0,0.22)");
-      drawEllipse(0, 96, 78, 86, shirtGrad, "rgba(255,255,255,0.35)", 2);
-      drawEllipse(0, 20, 32, 16, WHITE, "rgba(0,0,0,0.08)", 2);
-      drawCircle(0, 48, 3.5, "rgba(255,255,255,0.7)");
-      drawCircle(0, 70, 3.5, "rgba(255,255,255,0.7)");
+      ctx.beginPath();
+      ctx.moveTo(-78, 128);
+      ctx.bezierCurveTo(-78, 52, -58, 34, -22, 26);
+      ctx.lineTo(22, 26);
+      ctx.bezierCurveTo(58, 34, 78, 52, 78, 128);
+      ctx.closePath();
+      ctx.fillStyle = shirtGrad;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.stroke();
 
-      fillRoundRect(-18, -22, 36, 46, 10, skin);
-      drawEllipse(0, -10, 18, 10, "rgba(180,100,60,0.16)");
+      ctx.beginPath();
+      ctx.moveTo(-22, 26);
+      ctx.quadraticCurveTo(0, 48, 22, 26);
+      ctx.lineTo(20, 20);
+      ctx.quadraticCurveTo(0, 38, -20, 20);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(255,255,255,0.85)";
+      ctx.fill();
 
-      drawCircle(-52, -52, 14, skin);
-      drawCircle(52, -52, 14, skin);
-      drawCircle(-52, -52, 7, "rgba(180,90,70,0.18)");
-      drawCircle(52, -52, 7, "rgba(180,90,70,0.18)");
+      const neckGrad = ctx.createLinearGradient(0, -10, 0, 32);
+      neckGrad.addColorStop(0, "rgba(170,105,65,0.35)");
+      neckGrad.addColorStop(0.5, skin);
+      neckGrad.addColorStop(1, skin);
+      ctx.beginPath();
+      ctx.moveTo(-16, -12);
+      ctx.lineTo(-18, 28);
+      ctx.quadraticCurveTo(0, 40, 18, 28);
+      ctx.lineTo(16, -12);
+      ctx.closePath();
+      ctx.fillStyle = neckGrad;
+      ctx.fill();
 
-      const skinGrad = ctx.createRadialGradient(-14, -68, 10, 0, -48, 62);
-      skinGrad.addColorStop(0, "#fff2e2");
-      skinGrad.addColorStop(0.55, skin);
-      skinGrad.addColorStop(1, "rgba(185,115,70,0.35)");
-      drawEllipse(0, -50, 52, 56, skinGrad, "rgba(140,85,50,0.18)", 1.5);
+      drawEllipse(-46, -46, 9, 14, skin, "rgba(150,90,55,0.2)", 1.5);
+      drawEllipse(46, -46, 9, 14, skin, "rgba(150,90,55,0.2)", 1.5);
 
+      const skinGrad = ctx.createRadialGradient(-12, -62, 12, 0, -45, 58);
+      skinGrad.addColorStop(0, "#fff4e6");
+      skinGrad.addColorStop(0.6, skin);
+      skinGrad.addColorStop(1, "rgba(190,120,75,0.28)");
+      ctx.beginPath();
+      ctx.moveTo(-45, -56);
+      ctx.bezierCurveTo(-48, -98, 48, -98, 45, -56);
+      ctx.bezierCurveTo(44, -22, 26, -2, 0, 2);
+      ctx.bezierCurveTo(-26, -2, -44, -22, -45, -56);
+      ctx.closePath();
+      ctx.fillStyle = skinGrad;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(140,85,50,0.18)";
+      ctx.stroke();
+
+      ctx.beginPath();
       if (style === "short") {
-        drawEllipse(0, -94, 52, 26, hair);
-        drawEllipse(-12, -102, 26, 7, "rgba(255,255,255,0.18)");
-      } else if (style === "long" || style === "bob") {
-        drawPolygon([[-54, -56], [-48, -96], [0, -110], [48, -96], [54, -56], [28, -82], [-8, -76], [-32, -84]], hair);
-        drawEllipse(-10, -96, 28, 7, "rgba(255,255,255,0.18)");
+        ctx.moveTo(-47, -54);
+        ctx.bezierCurveTo(-54, -98, 54, -98, 47, -54);
+        ctx.quadraticCurveTo(36, -74, 18, -74);
+        ctx.quadraticCurveTo(-8, -70, -24, -80);
+        ctx.quadraticCurveTo(-38, -72, -47, -54);
+      } else {
+        ctx.moveTo(-48, -50);
+        ctx.bezierCurveTo(-54, -100, 54, -100, 48, -50);
+        ctx.quadraticCurveTo(28, -78, 4, -74);
+        ctx.quadraticCurveTo(-22, -78, -48, -50);
       }
+      ctx.closePath();
+      ctx.fillStyle = hair;
+      ctx.fill();
+      drawEllipse(-10, -84, 22, 5, "rgba(255,255,255,0.16)");
 
-      const browY = happy ? -78 : -74;
-      drawLine(-28, browY, -10, browY - (happy ? 3 : 0), hair, 3.5);
-      drawLine(10, browY - (happy ? 3 : 0), 28, browY, hair, 3.5);
+      const browY = happy ? -64 : -61;
+      ctx.strokeStyle = hair;
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-26, browY);
+      ctx.quadraticCurveTo(-17, browY - 4, -8, browY);
+      ctx.moveTo(8, browY);
+      ctx.quadraticCurveTo(17, browY - 4, 26, browY);
+      ctx.stroke();
 
-      [-19, 19].forEach(ex => {
+      [-17, 17].forEach(ex => {
         if (happy) {
           ctx.beginPath();
-          ctx.arc(ex, -56, 10, Math.PI + 0.15, -0.15);
-          ctx.lineWidth = 4; ctx.strokeStyle = DARK_TEXT; ctx.lineCap = "round"; ctx.stroke();
+          ctx.arc(ex, -46, 8, Math.PI + 0.25, -0.25);
+          ctx.lineWidth = 3.2; ctx.strokeStyle = DARK_TEXT; ctx.lineCap = "round"; ctx.stroke();
         } else {
-          drawEllipse(ex, -58, 11, 12, WHITE, "rgba(0,0,0,0.15)", 1.5);
-          drawCircle(ex, -57, 6.2, "#2f3640");
-          drawCircle(ex, -57, 3.2, "#0a0e14");
-          drawCircle(ex - 2.8, -60, 2.6, WHITE);
-          drawCircle(ex + 2.2, -55, 1.2, "rgba(255,255,255,0.85)");
+          drawEllipse(ex, -48, 8.5, 7, WHITE, "rgba(0,0,0,0.18)", 1.2);
+          drawCircle(ex, -48, 4.6, "#3b2f2f");
+          drawCircle(ex, -48, 2.3, "#0d0d0d");
+          drawCircle(ex - 2, -50, 1.8, WHITE);
         }
       });
 
       ctx.beginPath();
-      ctx.arc(0, -43, 4.5, 0.2, Math.PI - 0.2);
-      ctx.lineWidth = 2; ctx.strokeStyle = "rgba(160,95,60,0.5)"; ctx.stroke();
+      ctx.moveTo(0, -42);
+      ctx.quadraticCurveTo(4, -33, -1, -30);
+      ctx.strokeStyle = "rgba(155,95,60,0.45)";
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
 
-      drawEllipse(-30, -37, 11, 6, "rgba(255, 120, 140, 0.42)");
-      drawEllipse(30, -37, 11, 6, "rgba(255, 120, 140, 0.42)");
+      drawEllipse(-27, -34, 9, 5, "rgba(255, 115, 130, 0.28)");
+      drawEllipse(27, -34, 9, 5, "rgba(255, 115, 130, 0.28)");
 
       ctx.beginPath();
       if (happy) {
-        ctx.arc(0, -30, 18, 0.1, Math.PI - 0.1);
+        ctx.arc(0, -24, 14, 0.15, Math.PI - 0.15);
         ctx.closePath();
-        ctx.fillStyle = "#e84393";
+        ctx.fillStyle = "#d6456b";
         ctx.fill();
-        ctx.lineWidth = 3; ctx.strokeStyle = "#9b224f"; ctx.stroke();
+        ctx.lineWidth = 2; ctx.strokeStyle = "#912240"; ctx.stroke();
       } else {
-        ctx.arc(0, -30, 13, 0.2, Math.PI - 0.2);
-        ctx.lineWidth = 3.5; ctx.strokeStyle = "#b43c3c"; ctx.lineCap = "round"; ctx.stroke();
+        ctx.moveTo(-11, -21);
+        ctx.quadraticCurveTo(0, -12, 11, -21);
+        ctx.lineWidth = 2.8; ctx.strokeStyle = "#a84448"; ctx.lineCap = "round"; ctx.stroke();
       }
 
       ctx.restore();
@@ -844,7 +912,7 @@
       }
     }
 
-    // 1. רכבת ההרים — גרסה משודרגת עם קרון תלת-ממדי, נוסעים, דגל, פסי עץ/מתכת ועמודי תמיכה
+    // 1. רכבת ההרים
     class CoasterGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time;
@@ -898,21 +966,18 @@
       }
       drawTrackSegment(x1, y1, x2, y2, w1, w2) {
         const steps = 14;
-        // עמודי תמיכה מעץ מתחת למסילה
         for (let i = 1; i < steps; i += 3) {
           const r = i / steps;
           const sx = x1 + (x2 - x1) * r, sy = y1 + (y2 - y1) * r;
           drawLine(sx, sy, sx, HEIGHT, "#6c4b30", 8);
           drawLine(sx - 18, sy + 20, sx + 18, sy + 20, "#5a3d26", 5);
         }
-        // אדני רכבת מעץ לרוחב
         for (let i = 0; i <= steps; i++) {
           const r = i / steps;
           const sx = x1 + (x2 - x1) * r, sy = y1 + (y2 - y1) * r;
           const hw = (w1 + (w2 - w1) * r) * 0.62;
           drawLine(sx - hw, sy, sx + hw, sy, "#7f5539", Math.max(4, 10 - r * 4));
         }
-        // שני פסי מתכת מקבילים מבריקים
         const lx1 = x1 - w1 * 0.42, lx2 = x2 - w2 * 0.42;
         const rx1 = x1 + w1 * 0.42, rx2 = x2 + w2 * 0.42;
         drawLine(lx1, y1, lx2, y2, "#353b48", 9);
@@ -924,72 +989,49 @@
         ctx.save();
         ctx.translate(cx, cy);
         ctx.scale(sc, sc);
-
-        // צל על המסילה
         drawEllipse(0, 38, 62, 14, "rgba(0,0,0,0.28)");
-
-        // דגל מתנפנף מאחור
         const wave = Math.sin(t * 14) * 6;
         drawLine(-42, -18, -42, -72, "#dfe6e9", 4);
         drawPolygon([[-42, -72], [-42, -52], [-4, -62 + wave]], GOLD, ORANGE_DARK, 1.5);
-
-        // שני נוסעים שמחים בקרון
         [[-22, -22, "#ff76a5"], [22, -22, "#1dd1a1"]].forEach(([px, py, shirt]) => {
           drawEllipse(px, py + 12, 14, 12, shirt);
           drawCircle(px, py - 8, 12, "#ffe0bd", "rgba(0,0,0,0.1)", 1.5);
           drawCircle(px - 4, py - 10, 2, DARK_TEXT);
           drawCircle(px + 4, py - 10, 2, DARK_TEXT);
         });
-
-        // גלגלי פלדה
         [-36, 36].forEach(wx => {
           drawCircle(wx, 30, 14, "#2f3640", "#192a56", 2);
           drawCircle(wx, 30, 7, "#dcdde1");
         });
-
-        // גוף הקרון האווירודינמי עם גרדיאנט
         const bodyGrad = ctx.createLinearGradient(-60, -30, 60, 30);
         bodyGrad.addColorStop(0, "#ff7979");
         bodyGrad.addColorStop(0.5, "#eb4d4b");
         bodyGrad.addColorStop(1, "#b33939");
         fillRoundRect(-62, -12, 124, 44, 18, bodyGrad, WHITE, 3);
-        // פס זהב קדמי
         fillRoundRect(-56, 6, 112, 8, 4, GOLD);
-        // פנס קדמי
         drawCircle(0, 10, 7, "#fff200", WHITE, 1.5);
-        // פס בטיחות
         drawLine(-48, -10, 48, -10, "#dcdde1", 6);
-
         ctx.restore();
       }
       draw(t, mx, my) {
-        // שמיים בגרדיאנט
         const skyGrad = ctx.createLinearGradient(0, 0, 0, 380);
         skyGrad.addColorStop(0, "#2980b9");
         skyGrad.addColorStop(1, "#74b9ff");
         ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, WIDTH, 380);
-
-        // עננים שזזים לאט
         [[180, 130, 1.1], [540, 105, 0.9], [920, 145, 1.2]].forEach(([cx, cy, sc], idx) => {
           const ox = ((cx + t * (12 + idx * 4)) % (WIDTH + 200)) - 100;
           drawCircle(ox, cy, 32 * sc, "rgba(255,255,255,0.85)");
           drawCircle(ox - 26 * sc, cy + 8 * sc, 24 * sc, "rgba(255,255,255,0.8)");
           drawCircle(ox + 28 * sc, cy + 8 * sc, 22 * sc, "rgba(255,255,255,0.8)");
         });
-
-        // גבעות ירוקות מדורגות
         drawEllipse(220, 390, 380, 140, "#55efc4");
         drawEllipse(980, 390, 380, 140, "#00b894");
         const groundGrad = ctx.createLinearGradient(0, 320, 0, HEIGHT);
         groundGrad.addColorStop(0, "#2ecc71");
         groundGrad.addColorStop(1, "#27ae60");
         ctx.fillStyle = groundGrad; ctx.fillRect(0, 320, WIDTH, HEIGHT - 320);
-
-        // מסילות אמיתיות
         this.drawTrackSegment(600, 720, 600, 505, 68, 46);
         this.ends.forEach(([ex, ey]) => this.drawTrackSegment(600, 505, ex, ey, 46, 26));
-
-        // שלטי תשובות מעוצבים מעל כל מסילה
         this.rects.forEach((r, i) => {
           const hov = pointInRect(mx, my, r) && this.phase === "WAITING" && !this.gameOver;
           const blocked = this.lane === i && this.phase === "BLOCKED";
@@ -1002,14 +1044,12 @@
             drawText("חסום!", FONT_XS, WHITE, r.x + r.w / 2, r.y + r.h - 14);
           }
         });
-
         let cx = 600, cy = 655 + Math.sin(t * 7) * 3, sc = 1;
         if (this.lane !== null && this.prog > 0) {
           if (this.prog <= 0.42) { const r = this.prog / 0.42; cy = 655 + (505 - 655) * r; sc = 1 - 0.2 * r; }
           else { const r = (this.prog - 0.42) / 0.58; const [ex, ey] = this.ends[this.lane]; cx = 600 + (ex - 600) * r; cy = 505 + (ey - 505) * r; sc = 0.8 - 0.36 * r; }
         }
         this.drawCart(cx, cy, sc, t);
-
         drawGlassCard({ x: WIDTH / 2 - 260, y: 16, w: 520, h: 94 }, 242, GOLD);
         drawText("רכבת ההרים: בחר את המסילה הנכונה", FONT_SM, "#505a64", WIDTH / 2, 38);
         drawText(`${this.a} × ${this.b} = ?`, FONT_XL, DARK_TEXT, WIDTH / 2, 76, "ltr");
@@ -1022,7 +1062,7 @@
       }
     }
 
-    // 2. דוכן הגלידה — גרסה משודרגת
+    // 2. דוכן הגלידה — עם דמויות וסקופים משודרגים
     const PRESETS = [
       { skin: "#ffe0bd", hair: "#462d19", shirt: "#3498db", style: "short" },
       { skin: "#f1c27d", hair: "#231914", shirt: "#e84393", style: "long" },
@@ -1091,48 +1131,76 @@
         ctx.save();
         ctx.translate(cx, cy);
         ctx.scale(sc, sc);
-        const coneGrad = ctx.createLinearGradient(-24, 0, 24, 58);
-        coneGrad.addColorStop(0, "#f5cd79");
-        coneGrad.addColorStop(0.55, "#e19f47");
-        coneGrad.addColorStop(1, "#b87324");
+        const coneGrad = ctx.createLinearGradient(-24, 0, 24, 64);
+        coneGrad.addColorStop(0, "#f2c672");
+        coneGrad.addColorStop(0.45, "#df9c42");
+        coneGrad.addColorStop(1, "#a6621c");
         ctx.beginPath();
-        ctx.moveTo(-24, 8); ctx.lineTo(24, 8); ctx.lineTo(0, 66);
+        ctx.moveTo(-25, 6);
+        ctx.lineTo(25, 6);
+        ctx.lineTo(2, 68);
+        ctx.quadraticCurveTo(0, 71, -2, 68);
         ctx.closePath();
         ctx.fillStyle = coneGrad; ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = "#a3631e"; ctx.stroke();
+        ctx.lineWidth = 1.8; ctx.strokeStyle = "#8f5116"; ctx.stroke();
 
         ctx.save();
         ctx.clip();
-        for (let k = -36; k <= 36; k += 10) {
-          drawLine(k - 20, 0, k + 26, 66, "rgba(120,65,15,0.32)", 1.5);
-          drawLine(k + 20, 0, k - 26, 66, "rgba(120,65,15,0.32)", 1.5);
+        for (let k = -40; k <= 40; k += 10) {
+          drawLine(k - 22, 0, k + 26, 70, "rgba(105,52,12,0.34)", 1.5);
+          drawLine(k + 22, 0, k - 26, 70, "rgba(105,52,12,0.34)", 1.5);
         }
         ctx.restore();
-        fillRoundRect(-25, 4, 50, 8, 4, "#f7d794", "#b87324", 1.5);
+
+        drawEllipse(0, 7, 24, 5, "rgba(100,50,10,0.28)");
+        fillRoundRect(-26, 3, 52, 8, 4, "#f5d38c", "#a3631e", 1.5);
+        ctx.restore();
+      }
+      drawScoop(cx, cy, r, f) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        const sg = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.12, 0, 0, r * 1.15);
+        sg.addColorStop(0, f.light);
+        sg.addColorStop(0.55, f.mid);
+        sg.addColorStop(1, f.dark);
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.1, r, Math.PI, 0, false);
+        ctx.quadraticCurveTo(r + 3, r * 0.38, r * 0.55, r * 0.42);
+        ctx.quadraticCurveTo(r * 0.25, r * 0.62, 0, r * 0.42);
+        ctx.quadraticCurveTo(-r * 0.28, r * 0.64, -r * 0.58, r * 0.42);
+        ctx.quadraticCurveTo(-r - 3, r * 0.38, -r, -r * 0.1);
+        ctx.closePath();
+        ctx.fillStyle = sg;
+        ctx.fill();
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = "rgba(0,0,0,0.08)";
+        ctx.stroke();
+        drawEllipse(-r * 0.32, -r * 0.42, r * 0.34, r * 0.16, "rgba(255,255,255,0.42)");
         ctx.restore();
       }
       drawCone(n, cx, cy, sc = 1) {
         this.drawWaffleCone(cx, cy, sc);
         const flavors = [
-          { light: "#ffbfd3", mid: "#ff6b9d", dark: "#c44569" },
-          { light: "#ffffff", mid: "#fff6dc", dark: "#e5d5a8" },
-          { light: "#a87450", mid: "#704224", dark: "#4a2811" },
-          { light: "#a8f0da", mid: "#38d9a9", dark: "#12896a" },
-          { light: "#fff099", mid: "#ffc312", dark: "#d68a00" }
+          { light: "#ffccd9", mid: "#ff6b9d", dark: "#b83b60" },
+          { light: "#ffffff", mid: "#fff6dc", dark: "#dfd0a0" },
+          { light: "#a87450", mid: "#6d3f22", dark: "#42230f" },
+          { light: "#b5f5e0", mid: "#38d9a9", dark: "#0f7a5e" },
+          { light: "#fff1a8", mid: "#ffc312", dark: "#c97f00" }
         ];
         for (let s = 0; s < n; s++) {
           const f = flavors[s % flavors.length];
-          const sy = cy + (2 - s * 17) * sc;
-          const sg = ctx.createRadialGradient(cx - 6 * sc, sy - 6 * sc, 3 * sc, cx, sy, 20 * sc);
-          sg.addColorStop(0, f.light);
-          sg.addColorStop(0.6, f.mid);
-          sg.addColorStop(1, f.dark);
-          drawCircle(cx, sy, 18.5 * sc, sg, "rgba(0,0,0,0.08)", 1);
-          drawEllipse(cx - 7 * sc, sy - 6 * sc, 6 * sc, 3.2 * sc, "rgba(255,255,255,0.48)");
+          const sy = cy - s * 19 * sc;
+          this.drawScoop(cx, sy, 21 * sc, f);
         }
         if (n >= 3) {
-          const topY = cy + (2 - (n - 1) * 17 - 16) * sc;
-          drawCircle(cx, topY, 6.5 * sc, "#e72e44", "#a81024", 1.5);
+          const topY = cy - (n - 1) * 19 * sc - 21 * sc;
+          ctx.beginPath();
+          ctx.moveTo(cx, topY - 4 * sc);
+          ctx.quadraticCurveTo(cx + 8 * sc, topY - 14 * sc, cx + 12 * sc, topY - 16 * sc);
+          ctx.strokeStyle = "#4a7c59";
+          ctx.lineWidth = 2 * sc;
+          ctx.stroke();
+          drawCircle(cx, topY, 6 * sc, "#e72e44", "#9e0e20", 1.2);
           drawCircle(cx - 2 * sc, topY - 2 * sc, 2 * sc, "#ff99aa");
         }
       }
@@ -1205,7 +1273,7 @@
       }
     }
 
-    // 3. דוכן הבלונים — גרסה משודרגת עם בלונים תלת-ממדיים מבריקים, קשרים וחוטים מתפתלים
+    // 3. דוכן הבלונים
     class BalloonGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time;
@@ -1274,37 +1342,28 @@
         this.balloons.forEach(b => b.y = b.baseY + Math.sin(t * 2.4 + b.phase) * 20);
       }
       draw(t) {
-        // רקע קיר דוכן לילה חגיגי עם גרדיאנט
         const bgGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
         bgGrad.addColorStop(0, "#4a235a");
         bgGrad.addColorStop(1, "#7d3c98");
         ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-        // דגלים צבעוניים (Bunting) למעלה
         drawLine(0, 125, WIDTH, 125, "#dfe6e9", 3);
         const flagCols = [CORAL, GOLD, MINT, CYAN, PINK];
         for (let i = 0; i < 16; i++) {
           const fx = i * 80;
           drawPolygon([[fx, 125], [fx + 72, 125], [fx + 36, 178]], flagCols[i % flagCols.length], "rgba(255,255,255,0.4)", 1.5);
         }
-
-        // נורות בצדדים
         for (let i = 0; i < 12; i++) {
           const lit = (i + Math.floor(t * 4)) % 2 === 0;
           drawCircle(32, 180 + i * 48, 7, lit ? "#fff3a1" : "#ff9f43");
           drawCircle(WIDTH - 32, 180 + i * 48, 7, !lit ? "#fff3a1" : "#ff9f43");
         }
-
         this.back.draw();
         drawGlassCard({ x: WIDTH / 2 - 300, y: 16, w: 600, h: 96 }, 245, PURPLE);
         drawText("פוצץ את כל הבלונים שהתוצאה שלהם היא:", FONT_SM, "#46505f", WIDTH / 2, 38);
         drawText(this.target, FONT_XL, PURPLE_DARK, WIDTH / 2, 78);
         drawHUD(this.lives, this.maxLives, TRACKER.current_streak, this.timeLeft, this.maxTime);
-
-        // בלונים איכותיים בתלת-ממד מזויף
         this.balloons.forEach(b => {
           if (b.popped) return;
-          // חוט מתפתל
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(b.x, b.y + 78);
@@ -1313,32 +1372,21 @@
           ctx.lineWidth = 3;
           ctx.stroke();
           ctx.restore();
-
-          // קשר קטן בתחתית הבלון
           drawPolygon([[b.x - 10, b.y + 82], [b.x + 10, b.y + 82], [b.x, b.y + 68]], b.pal.dark);
-
-          // צל רך מאחורי הבלון
           drawEllipse(b.x + 8, b.y + 10, 62, 74, "rgba(0,0,0,0.22)");
-
-          // גוף הבלון האובלי עם גרדיאנט מבריק
           const bg = ctx.createRadialGradient(b.x - 22, b.y - 26, 8, b.x, b.y, 78);
           bg.addColorStop(0, b.pal.light);
           bg.addColorStop(0.5, b.pal.mid);
           bg.addColorStop(1, b.pal.dark);
           drawEllipse(b.x, b.y, 62, 74, bg, "rgba(255,255,255,0.35)", 2);
-
-          // השתקפות אור מבריקה בצד שמאל למעלה
           ctx.save();
           ctx.translate(b.x - 26, b.y - 28);
           ctx.rotate(-0.55);
           drawEllipse(0, 0, 12, 24, "rgba(255,255,255,0.52)");
           ctx.restore();
-
-          // תווית התרגיל
           drawGlassCard({ x: b.x - 44, y: b.y - 22, w: 88, h: 44 }, 242, DARK_TEXT);
           drawText(b.lbl, FONT_MD, DARK_TEXT, b.x, b.y - 1, "ltr");
         });
-
         if (this.fbT > 0 || this.gameOver) {
           if (!this.gameOver) this.fbT--;
           drawGlassCard({ x: WIDTH / 2 - 330, y: HEIGHT - 72, w: 660, h: 50 }, 245, this.fbCol);
@@ -1437,7 +1485,7 @@
       }
     }
 
-    // 5. מכוניות מתנגשות — גרסה משודרגת
+    // 5. מכוניות מתנגשות
     class BumperGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time; this.spd = d.car_spd;
@@ -1502,7 +1550,6 @@
         this.shockwaves = this.shockwaves.filter(sw => { sw.r += 260 * dt; sw.alpha -= 1.8 * dt; return sw.alpha > 0; });
         this.floatingTexts = this.floatingTexts.filter(ft => { ft.y -= 55 * dt; ft.life -= dt; return ft.life > 0; });
         this.cars.forEach(c => { if (c.squash > 0) c.squash = Math.max(0, c.squash - dt * 5); });
-
         if (!this.gameOver && !this.crashing && this.maxTime !== null) {
           this.timeLeft -= dt;
           if (this.timeLeft <= 0) {
@@ -1511,7 +1558,6 @@
             else { this.newRound(); this.fb = "נגמר הזמן! ירד לב אחד"; this.fbCol = CORAL_DARK; this.fbT = 80; }
           }
         }
-
         if (this.crashing && this.crashPair.length === 2) {
           const [c1, c2] = this.crashPair;
           const dx = c2.x - c1.x, dy = c2.y - c1.y;
@@ -1534,7 +1580,6 @@
           if (this.crashTimer >= 0.85) this.newRound();
           return;
         }
-
         this.cars.forEach(c => {
           c.x += c.vx; c.y += c.vy; let hitWall = false;
           if (c.x - c.r < this.arena.x + 18) { c.x = this.arena.x + 18 + c.r; c.vx = Math.abs(c.vx); hitWall = true; }
@@ -1548,7 +1593,6 @@
           while (diff < -Math.PI) diff += Math.PI * 2;
           c.angle += diff * 0.15;
         });
-
         for (let i = 0; i < this.cars.length; i++) {
           for (let j = i + 1; j < this.cars.length; j++) {
             const c1 = this.cars[i], c2 = this.cars[j];
@@ -1628,7 +1672,7 @@
       }
     }
 
-    // 6. קליעת טבעות — גרסה משודרגת עם בקבוקי זכוכית אמיתיים, השתקפויות, פקקי מתכת וטבעת 3D
+    // 6. קליעת טבעות
     class RingTossGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time;
@@ -1686,55 +1730,33 @@
       drawBottle(b, hov) {
         ctx.save();
         ctx.translate(b.x, b.y);
-
-        // צל הבקבוק על דלפק העץ
         drawEllipse(0, 72, 38, 11, "rgba(0,0,0,0.32)");
-
-        // הילה זוהרת במעבר עכבר
-        if (hov) {
-          drawEllipse(0, -10, 48, 92, "rgba(255, 195, 18, 0.25)");
-        }
-
-        // גוף בקבוק הזכוכית עם גרדיאנט צילינדרי
+        if (hov) drawEllipse(0, -10, 48, 92, "rgba(255, 195, 18, 0.25)");
         const bg = ctx.createLinearGradient(-32, 0, 32, 0);
         bg.addColorStop(0, b.pal.dark);
         bg.addColorStop(0.28, b.pal.light);
         bg.addColorStop(0.65, b.pal.mid);
         bg.addColorStop(1, b.pal.dark);
-
-        // תחתית וגוף הבקבוק
         fillRoundRect(-32, -26, 64, 98, 20, bg, "rgba(255,255,255,0.45)", 2);
-        // צוואר הבקבוק
         fillRoundRect(-14, -84, 28, 66, 8, bg, "rgba(255,255,255,0.4)", 1.5);
-        // פקק מתכת מוזהב
         fillRoundRect(-17, -94, 34, 15, 4, "#f9ca24", "#b8860b", 2);
         drawLine(-11, -90, 11, -90, "rgba(255,255,255,0.65)", 2);
-
-        // פס השתקפות זכוכית מבריק לאורך הבקבוק
         fillRoundRect(-22, -16, 7, 74, 3, "rgba(255,255,255,0.45)");
         fillRoundRect(-8, -76, 4, 52, 2, "rgba(255,255,255,0.42)");
-
-        // תווית לבנה עם המספר
         fillRoundRect(-28, 4, 56, 42, 8, "#fffef8", GOLD, 2.5);
         drawText(b.val, FONT_LG, DARK_TEXT, 0, 26);
-
         ctx.restore();
       }
       draw(t, mx, my) {
-        // רקע דוכן קרנבל חמים
         const skyGrad = ctx.createLinearGradient(0, 0, 0, 450);
         skyGrad.addColorStop(0, "#1e3799");
         skyGrad.addColorStop(1, "#4a69bd");
         ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, WIDTH, 450);
-
-        // גגון פסים אדום-לבן למעלה
         for (let i = 0; i <= WIDTH / 80; i++) {
           const col = i % 2 === 0 ? "#e55039" : "#fff9f0";
           ctx.fillStyle = col; ctx.fillRect(i * 80, 0, 80, 96);
           drawCircle(i * 80 + 40, 96, 40, col);
         }
-
-        // דלפק עץ עם מרקם קווים וצל
         const woodGrad = ctx.createLinearGradient(0, 465, 0, HEIGHT);
         woodGrad.addColorStop(0, "#d4a373");
         woodGrad.addColorStop(0.12, "#bc6c25");
@@ -1742,14 +1764,10 @@
         ctx.fillStyle = woodGrad; ctx.fillRect(0, 465, WIDTH, HEIGHT - 465);
         drawLine(0, 465, WIDTH, 465, "#faedcd", 6);
         for (let y = 515; y < HEIGHT; y += 45) drawLine(0, y, WIDTH, y, "rgba(0,0,0,0.16)", 3);
-
-        // ציור הבקבוקים
         this.bottles.forEach(b => {
           const hov = pointInRect(mx, my, { x: b.x - 52, y: b.y - 105, w: 104, h: 185 }) && !this.throwing && !this.gameOver;
           this.drawBottle(b, hov);
         });
-
-        // טבעת זהב תלת-ממדית עפה בקשת
         if (this.throwing && this.targetIdx !== null) {
           const p = this.throwT, tb = this.bottles[this.targetIdx];
           const rx = WIDTH / 2 + (tb.x - WIDTH / 2) * p;
@@ -1760,7 +1778,6 @@
           drawEllipse(rx, ry, rw, rh, null, "#ffeaa7", 8);
           ctx.restore();
         }
-
         drawGlassCard({ x: WIDTH / 2 - 260, y: 16, w: 520, h: 94 }, 245, ORANGE);
         drawText("קליעת טבעות: מצא את המספר החסר", FONT_SM, "#46505f", WIDTH / 2, 38);
         drawText(`${this.a} × ? = ${this.a * this.b}`, FONT_XL, DARK_TEXT, WIDTH / 2, 76, "ltr");
