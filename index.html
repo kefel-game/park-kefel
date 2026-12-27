@@ -162,7 +162,6 @@
       if (p) p.value = "";
     }
 
-    // איפוס השדות בטעינת הדף (נגד מילוי אוטומטי של הדפדפן)
     clearAuthFields();
     setTimeout(clearAuthFields, 150);
 
@@ -295,7 +294,6 @@
       } catch (e) { console.error("שגיאה בשמירה לענן:", e); }
     }
 
-    // התחברות / הרשמה / אורח
     const authOverlay = document.getElementById("auth-overlay");
     const authMsg = document.getElementById("auth-msg");
     const userBadge = document.getElementById("user-badge");
@@ -882,7 +880,7 @@
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time;
         this.gameOver = false; this.back = new Button3D(30, 22, 160, 48, "חזרה למפה", CORAL, CORAL_DARK, FONT_SM);
-        this.lastIdx = -1; this.newCust();
+        this.newCust();
       }
       newCust() {
         this.preset = randChoice(PRESETS);
@@ -1154,7 +1152,7 @@
       }
     }
 
-    // 5. מכוניות מתנגשות (מניעת חפיפה + אנימציית התנגשות)
+    // 5. מכוניות מתנגשות — גרסה משודרגת עם מכוניות אמיתיות, פנסים, אלומות אור, רעידת מסך והדף
     class BumperGame {
       constructor() {
         const d = getDiff(); this.maxLives = this.lives = d.lives; this.maxTime = this.timeLeft = d.time; this.spd = d.car_spd;
@@ -1162,22 +1160,39 @@
         this.arena = { x: 110, y: 145, w: 980, h: 520 };
         this.fb = ""; this.fbCol = MINT_DARK; this.fbT = 0;
         this.crashing = false; this.crashTimer = 0; this.crashPair = [];
+        this.boomDone = false;
+        this.shake = 0;
+        this.shockwaves = [];
+        this.floatingTexts = [];
         this.newRound();
       }
       newRound() {
         const [lo, hi] = getDiff().range;
         [this.a, this.b] = TRACKER.pickPair([Math.max(2, lo), hi], [Math.max(2, lo), hi]);
         this.target = this.a * this.b; this.sel = [];
-        this.crashing = false; this.crashTimer = 0; this.crashPair = [];
+        this.crashing = false; this.crashTimer = 0; this.crashPair = []; this.boomDone = false;
         this.timeLeft = this.maxTime;
         const vals = [this.a, this.b];
         while (vals.length < 5) { const c = randInt(2, hi); if (vals.filter(x => x === c).length < 2) vals.push(c); }
         shuffle(vals);
-        const cols = ["#eb4d4b", "#2e86de", "#f9ca24", "#9b59b6", "#2ecc71"];
+        const palettes = [
+          { main: "#ff4757", light: "#ff6b81", dark: "#b33939" },
+          { main: "#1e90ff", light: "#70a1ff", dark: "#192a56" },
+          { main: "#ffa502", light: "#ffda79", dark: "#cc8e35" },
+          { main: "#9b59b6", light: "#d6a2e8", dark: "#5f27cd" },
+          { main: "#2ed573", light: "#7bed9f", dark: "#10ac84" }
+        ];
         const spots = [[260,280],[600,250],[920,280],[360,520],[820,520]];
         this.cars = vals.map((val, i) => {
           const ang = Math.random() * Math.PI * 2, s = this.spd * (0.8 + Math.random() * 0.35);
-          return { val, x: spots[i][0], y: spots[i][1], vx: Math.cos(ang) * s, vy: Math.sin(ang) * s, color: cols[i], r: 54 };
+          return {
+            val, x: spots[i][0], y: spots[i][1],
+            vx: Math.cos(ang) * s, vy: Math.sin(ang) * s,
+            angle: ang,
+            pal: palettes[i % palettes.length],
+            r: 52,
+            squash: 0
+          };
         });
       }
       click(mx, my) {
@@ -1185,7 +1200,7 @@
         if (this.gameOver) return "MAP";
         if (this.crashing) return null;
         for (const c of this.cars) {
-          if (Math.hypot(mx - c.x, my - c.y) <= c.r + 12) {
+          if (Math.hypot(mx - c.x, my - c.y) <= c.r + 14) {
             if (this.sel.includes(c)) this.sel = this.sel.filter(x => x !== c);
             else this.sel.push(c);
             if (this.sel.length === 2) {
@@ -1199,6 +1214,7 @@
                 this.fbCol = MINT_DARK; this.fbT = 95;
               } else {
                 TRACKER.record(this.a, this.b, false); this.lives--; this.sel = [];
+                this.shake = 10;
                 this.fb = this.lives <= 0 ? `נגמרו הלבבות! אפשר היה ${this.a} × ${this.b} = ${this.target}` : `אופס! ${c1.val} × ${c2.val} = ${c1.val * c2.val} — מחפשים ${this.target}`;
                 if (this.lives <= 0) this.gameOver = true; this.fbCol = CORAL_DARK; this.fbT = 85;
               }
@@ -1210,6 +1226,12 @@
       }
       update(mx, my, dt) {
         this.back.update(mx, my);
+        if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 35);
+
+        this.shockwaves = this.shockwaves.filter(sw => { sw.r += 260 * dt; sw.alpha -= 1.8 * dt; return sw.alpha > 0; });
+        this.floatingTexts = this.floatingTexts.filter(ft => { ft.y -= 55 * dt; ft.life -= dt; return ft.life > 0; });
+        this.cars.forEach(c => { if (c.squash > 0) c.squash = Math.max(0, c.squash - dt * 5); });
+
         if (!this.gameOver && !this.crashing && this.maxTime !== null) {
           this.timeLeft -= dt;
           if (this.timeLeft <= 0) {
@@ -1223,34 +1245,44 @@
           const [c1, c2] = this.crashPair;
           const dx = c2.x - c1.x, dy = c2.y - c1.y;
           const dist = Math.hypot(dx, dy) || 1;
-          const minDist = c1.r + c2.r;
+          const minDist = c1.r + c2.r - 4;
+          c1.angle = Math.atan2(dy, dx);
+          c2.angle = Math.atan2(-dy, -dx);
 
           if (this.crashTimer < 0.35 && dist > minDist) {
-            const pull = 12;
-            c1.x += (dx / dist) * pull;
-            c1.y += (dy / dist) * pull;
-            c2.x -= (dx / dist) * pull;
-            c2.y -= (dy / dist) * pull;
+            const pull = 13;
+            c1.x += (dx / dist) * pull; c1.y += (dy / dist) * pull;
+            c2.x -= (dx / dist) * pull; c2.y -= (dy / dist) * pull;
           } else {
             if (!this.boomDone) {
               this.boomDone = true;
-              spawnFX((c1.x + c2.x) / 2, (c1.y + c2.y) / 2, 70, [GOLD, CYAN, WHITE, MINT, PINK]);
+              const mxp = (c1.x + c2.x) / 2, myp = (c1.y + c2.y) / 2;
+              this.shake = 18;
+              c1.squash = 0.28; c2.squash = 0.28;
+              this.shockwaves.push({ x: mxp, y: myp, r: 20, alpha: 1 });
+              this.floatingTexts.push({ x: mxp, y: myp - 25, text: "BOOM! +3 ₪", life: 1.0, maxLife: 1.0 });
+              spawnFX(mxp, myp, 75, [GOLD, CYAN, WHITE, MINT, PINK]);
             }
           }
           this.crashTimer += dt;
-          if (this.crashTimer >= 0.75) {
-            this.boomDone = false;
-            this.newRound();
-          }
+          if (this.crashTimer >= 0.85) this.newRound();
           return;
         }
 
         this.cars.forEach(c => {
           c.x += c.vx; c.y += c.vy;
-          if (c.x - c.r < this.arena.x + 16) { c.x = this.arena.x + 16 + c.r; c.vx = Math.abs(c.vx); }
-          if (c.x + c.r > this.arena.x + this.arena.w - 16) { c.x = this.arena.x + this.arena.w - 16 - c.r; c.vx = -Math.abs(c.vx); }
-          if (c.y - c.r < this.arena.y + 16) { c.y = this.arena.y + 16 + c.r; c.vy = Math.abs(c.vy); }
-          if (c.y + c.r > this.arena.y + this.arena.h - 16) { c.y = this.arena.y + this.arena.h - 16 - c.r; c.vy = -Math.abs(c.vy); }
+          let hitWall = false;
+          if (c.x - c.r < this.arena.x + 18) { c.x = this.arena.x + 18 + c.r; c.vx = Math.abs(c.vx); hitWall = true; }
+          if (c.x + c.r > this.arena.x + this.arena.w - 18) { c.x = this.arena.x + this.arena.w - 18 - c.r; c.vx = -Math.abs(c.vx); hitWall = true; }
+          if (c.y - c.r < this.arena.y + 18) { c.y = this.arena.y + 18 + c.r; c.vy = Math.abs(c.vy); hitWall = true; }
+          if (c.y + c.r > this.arena.y + this.arena.h - 18) { c.y = this.arena.y + this.arena.h - 18 - c.r; c.vy = -Math.abs(c.vy); hitWall = true; }
+          if (hitWall) c.squash = 0.16;
+
+          const targetAng = Math.atan2(c.vy, c.vx);
+          let diff = targetAng - c.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          c.angle += diff * 0.15;
         });
 
         for (let i = 0; i < this.cars.length; i++) {
@@ -1258,7 +1290,7 @@
             const c1 = this.cars[i], c2 = this.cars[j];
             const dx = c2.x - c1.x, dy = c2.y - c1.y;
             const dist = Math.hypot(dx, dy) || 0.001;
-            const minDist = c1.r + c2.r + 2;
+            const minDist = c1.r + c2.r + 4;
             if (dist < minDist) {
               const nx = dx / dist, ny = dy / dist;
               const overlap = (minDist - dist) / 2;
@@ -1267,22 +1299,121 @@
               const tvx = c1.vx, tvy = c1.vy;
               c1.vx = c2.vx; c1.vy = c2.vy;
               c2.vx = tvx; c2.vy = tvy;
+              c1.squash = 0.14; c2.squash = 0.14;
+              spawnFX((c1.x + c2.x) / 2, (c1.y + c2.y) / 2, 6, [GOLD, WHITE]);
             }
           }
         }
       }
+      drawCar(c, isSel, t) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+
+        ctx.save();
+        ctx.translate(6, 10);
+        ctx.rotate(c.angle);
+        drawEllipse(0, 0, c.r + 4, c.r * 0.82, "rgba(0,0,0,0.35)");
+        ctx.restore();
+
+        if (isSel) {
+          ctx.save();
+          ctx.strokeStyle = GOLD;
+          ctx.lineWidth = 5;
+          ctx.setLineDash([12, 6]);
+          ctx.beginPath();
+          ctx.arc(0, 0, c.r + 12, t * 2, t * 2 + Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.rotate(c.angle);
+        const sx = 1 - c.squash;
+        const sy = 1 + c.squash;
+        ctx.scale(sx, sy);
+
+        const beamGrad = ctx.createLinearGradient(c.r - 10, 0, c.r + 85, 0);
+        beamGrad.addColorStop(0, "rgba(255, 250, 190, 0.38)");
+        beamGrad.addColorStop(1, "rgba(255, 250, 190, 0)");
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(c.r - 14, -18); ctx.lineTo(c.r + 85, -42); ctx.lineTo(c.r + 85, 42); ctx.lineTo(c.r - 14, 18);
+        ctx.closePath();
+        ctx.fill();
+
+        drawEllipse(0, 0, c.r + 2, c.r * 0.82, "#1e272e", "#0a0e14", 3);
+        drawEllipse(0, 0, c.r - 2, c.r * 0.77, "#2f3640");
+
+        const bodyGrad = ctx.createRadialGradient(-8, -8, 6, 0, 0, c.r);
+        bodyGrad.addColorStop(0, c.pal.light);
+        bodyGrad.addColorStop(0.65, c.pal.main);
+        bodyGrad.addColorStop(1, c.pal.dark);
+        drawEllipse(0, 0, c.r - 8, c.r * 0.68, bodyGrad, WHITE, 2);
+
+        ctx.fillStyle = "rgba(255,255,255,0.28)";
+        ctx.fillRect(-c.r + 16, -6, (c.r - 16) * 2, 12);
+
+        ctx.beginPath();
+        ctx.arc(6, 0, c.r * 0.48, -Math.PI * 0.38, Math.PI * 0.38);
+        ctx.lineWidth = 9;
+        ctx.strokeStyle = "#dff9fb";
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        drawCircle(c.r - 13, -18, 6, "#fff200", "#ffffff", 1.5);
+        drawCircle(c.r - 13, 18, 6, "#fff200", "#ffffff", 1.5);
+
+        const wob = Math.sin(t * 14 + c.val) * 6;
+        drawLine(-c.r + 12, 0, -c.r - 18, wob, "#dfe6e9", 3);
+        drawCircle(-c.r - 18, wob, 5, GOLD, WHITE, 1.5);
+
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        const badge = { x: -24, y: -18, w: 48, h: 36 };
+        drawGlassCard(badge, 245, isSel ? GOLD : DARK_TEXT);
+        drawText(c.val, FONT_LG, DARK_TEXT, 0, 1);
+        ctx.restore();
+      }
       draw(t) {
-        ctx.fillStyle = "#161c30"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-        for (let i = 0; i < 18; i++) drawCircle(40 + i * 66, 128, 6, (i + Math.floor(t * 4)) % 3 === 0 ? GOLD : (i % 2 === 0 ? CYAN : PINK));
-        fillRoundRect(this.arena.x, this.arena.y, this.arena.w, this.arena.h, 46, "#2c3a56", Math.floor(t * 3) % 2 === 0 ? CYAN : PINK, 6);
-        this.cars.forEach(c => {
-          const isSel = this.sel.includes(c);
-          if (isSel) drawCircle(c.x, c.y, c.r + 7, null, GOLD, 5);
-          drawCircle(c.x, c.y, c.r, "#232a36");
-          drawCircle(c.x, c.y, c.r - 9, c.color, WHITE, 3);
-          const b = { x: c.x - 26, y: c.y - 19, w: 52, h: 38 };
-          drawGlassCard(b, 245, isSel ? GOLD : DARK_TEXT); drawText(c.val, FONT_LG, DARK_TEXT, c.x, c.y);
+        ctx.save();
+        if (this.shake > 0) {
+          ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake);
+        }
+
+        ctx.fillStyle = "#0f1526"; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        for (let i = 0; i < 18; i++) {
+          const lit = (i + Math.floor(t * 5)) % 3 === 0;
+          drawCircle(40 + i * 66, 128, lit ? 7 : 5, lit ? GOLD : (i % 2 === 0 ? CYAN : PINK));
+        }
+
+        fillRoundRect(this.arena.x, this.arena.y, this.arena.w, this.arena.h, 46, "#1f2a44", Math.floor(t * 3) % 2 === 0 ? CYAN : PINK, 6);
+        ctx.save();
+        roundRectPath(this.arena.x + 12, this.arena.y + 12, this.arena.w - 24, this.arena.h - 24, 38);
+        ctx.clip();
+        for (let gx = this.arena.x; gx < this.arena.x + this.arena.w; gx += 65) drawLine(gx, this.arena.y, gx, this.arena.y + this.arena.h, "rgba(255,255,255,0.06)", 2);
+        for (let gy = this.arena.y; gy < this.arena.y + this.arena.h; gy += 65) drawLine(this.arena.x, gy, this.arena.x + this.arena.w, gy, "rgba(255,255,255,0.06)", 2);
+        ctx.restore();
+
+        this.cars.forEach(c => this.drawCar(c, this.sel.includes(c), t));
+
+        this.shockwaves.forEach(sw => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 210, 60, ${sw.alpha})`;
+          ctx.lineWidth = 8 * sw.alpha;
+          ctx.stroke();
+          ctx.restore();
         });
+
+        this.floatingTexts.forEach(ft => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          drawText(ft.text, FONT_XL, GOLD, ft.x, ft.y);
+          ctx.restore();
+        });
+
         drawGlassCard({ x: WIDTH / 2 - 290, y: 16, w: 580, h: 94 }, 242, CYAN);
         drawText("התנגש ב־2 מכוניות שהמכפלה שלהן שווה ל:", FONT_SM, "#46505f", WIDTH / 2, 38);
         drawText(this.sel.length === 1 ? `${this.sel[0].val} × ? = ${this.target}` : `? × ? = ${this.target}`, FONT_XL, DARK_TEXT, WIDTH / 2, 76, "ltr");
@@ -1292,6 +1423,7 @@
           drawGlassCard({ x: WIDTH / 2 - 320, y: HEIGHT - 66, w: 640, h: 48 }, 245, this.fbCol);
           drawText(this.fb, FONT_MD, this.fbCol, WIDTH / 2, HEIGHT - 42);
         }
+        ctx.restore();
       }
     }
 
